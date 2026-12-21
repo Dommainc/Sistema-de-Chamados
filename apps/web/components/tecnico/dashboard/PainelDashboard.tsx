@@ -8,17 +8,23 @@ import { Segmentado } from "@/components/ui/Segmentado";
 import { BotaoRelatorio } from "./BotaoRelatorio";
 import { useConsulta } from "@/lib/dados/provedor";
 import type { FonteDeDados } from "@/lib/dados/tipos";
+import { COR_PRIORIDADE } from "@/components/tecnico/cores";
+import type { Prioridade } from "@/lib/dominio/tipos";
 import { formatarDataHora } from "@/lib/formato";
 import {
   calcularMetricas,
+  comparar,
   formatarHorasUteis,
   formatarNota,
   montarPeriodo,
+  periodoAnterior,
+  recortarDadosMetricas,
   type ChavePeriodo,
   type ItemRanking,
   type Metricas,
   type Periodo,
 } from "@/lib/metricas";
+import { rotuloStatus } from "@/lib/status";
 
 const OPCOES_PERIODO: { valor: ChavePeriodo; rotulo: string }[] = [
   { valor: "7d", rotulo: "7 dias" },
@@ -32,6 +38,8 @@ const ddmm = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
 const ddmmaaaa = (dia: string) => `${ddmm(dia)}/${dia.slice(0, 4)}`;
 const porcento = (parte: number, total: number) =>
   total ? `${Math.round((parte / total) * 100)}%` : "—";
+const fracao = (parte: number, total: number) => (total ? parte / total : null);
+const rotuloPrioridade = (p: Prioridade) => COR_PRIORIDADE[p]?.rotulo ?? "Crítica";
 
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -70,11 +78,14 @@ function Numero({
   valor,
   detalhe,
   destaque = "",
+  comparacao,
   children,
 }: {
   rotulo: string;
   valor: React.ReactNode;
   detalhe?: string;
+  /** Seta em relação ao período anterior (ADR 0024). */
+  comparacao?: React.ReactNode;
   /** Classe de cor do número (ex.: vencidos em vermelho). */
   destaque?: string;
   /** Extra embaixo (ex.: link "Ver todas as avaliações"). */
@@ -85,37 +96,109 @@ function Numero({
       <p className="text-sm text-texto-suave">{rotulo}</p>
       <p className={`text-3xl font-bold ${destaque}`}>{valor}</p>
       {detalhe ? <p className="text-xs text-texto-suave">{detalhe}</p> : null}
+      {comparacao}
       {children}
     </div>
   );
 }
 
-/** Barras verticais: chamados abertos por dia. */
+/**
+ * "↑ 20% · antes 10": atual x período anterior (ADR 0024). Verde quando melhorou, vermelho quando piorou,
+ * cinza quando não há certo ou errado (ex.: mais chamados abertos).
+ */
+function Variacao({
+  atual,
+  anterior,
+  melhor,
+  formatar,
+  emPorcento = true,
+}: {
+  atual: number | null;
+  anterior: number | null;
+  /** Qual direção é boa; null = neutra. */
+  melhor: "maior" | "menor" | null;
+  formatar: (valor: number) => string;
+  /** false para valores que já são % ou nota (mostra só a seta e o valor de antes). */
+  emPorcento?: boolean;
+}) {
+  if (anterior === null) {
+    return <p className="text-xs text-texto-suave">Período anterior: sem dados</p>;
+  }
+  const c = comparar(atual, anterior);
+  if (!c) return <p className="text-xs text-texto-suave">Antes: {formatar(anterior)}</p>;
+  const seta = { subiu: "↑", desceu: "↓", igual: "=" }[c.tendencia];
+  const bom =
+    c.tendencia === "igual" || melhor === null
+      ? null
+      : (c.tendencia === "subiu") === (melhor === "maior");
+  const cor = bom === null ? "text-texto-suave" : bom ? "text-sucesso" : "text-perigo";
+  const quanto =
+    emPorcento && c.porcento !== null && c.tendencia !== "igual" ? ` ${c.porcento}%` : "";
+  const sentido = { subiu: "subiu", desceu: "caiu", igual: "igual" }[c.tendencia];
+  return (
+    <p
+      className={`text-xs font-semibold ${cor}`}
+      aria-label={`Em relação ao período anterior: ${sentido}${quanto}, antes ${formatar(anterior)}`}
+    >
+      {seta}
+      {quanto}{" "}
+      <span className="font-normal text-texto-suave">
+        {quanto ? "· " : ""}antes {formatar(anterior)}
+      </span>
+    </p>
+  );
+}
+
+/** Barras verticais lado a lado: abertos (azul) e concluídos (verde) por dia. */
 function GraficoPorDia({ dias }: { dias: Metricas["volume"]["porDia"] }) {
-  const maior = Math.max(1, ...dias.map((d) => d.total));
-  const total = dias.reduce((s, d) => s + d.total, 0);
+  const maior = Math.max(1, ...dias.map((d) => Math.max(d.total, d.concluidos)));
+  const abertos = dias.reduce((s, d) => s + d.total, 0);
+  const concluidos = dias.reduce((s, d) => s + d.concluidos, 0);
   const passo = Math.max(1, Math.ceil(dias.length / 8));
+  const altura = (n: number) => `${n ? Math.max(4, (n / maior) * 100) : 2}%`;
+  const saldo = abertos - concluidos;
   return (
     <figure className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-3 rounded-sm bg-primaria" />
+          Abertos <strong>{abertos}</strong>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-3 rounded-sm bg-sucesso" />
+          Concluídos <strong>{concluidos}</strong>
+        </span>
+        <span className="text-texto-suave">
+          {saldo > 0
+            ? `A fila cresceu ${saldo} no período`
+            : saldo < 0
+              ? `A fila diminuiu ${-saldo} no período`
+              : "Entrou o mesmo tanto que saiu"}
+        </span>
+      </div>
       <div
         role="img"
-        aria-label={`Chamados abertos por dia: ${total} no período, no máximo ${maior} num dia.`}
-        className="flex h-40 items-end gap-[2px]"
+        aria-label={`Por dia: ${abertos} abertos e ${concluidos} concluídos no período.`}
+        className="flex h-40 items-end gap-[3px]"
       >
         {dias.map((d) => (
           <div
             key={d.dia}
-            title={`${ddmm(d.dia)}: ${d.total} chamado(s)`}
-            className="flex h-full min-w-0 flex-1 flex-col justify-end"
+            title={`${ddmm(d.dia)}: ${d.total} aberto(s), ${d.concluidos} concluído(s)`}
+            className="flex h-full min-w-0 flex-1 items-end gap-px"
           >
             <div
-              className={`w-full rounded-t ${d.total ? "bg-primaria" : "bg-superficie-2"}`}
-              style={{ height: `${d.total ? Math.max(4, (d.total / maior) * 100) : 2}%` }}
+              className={`min-w-0 flex-1 rounded-t ${d.total ? "bg-primaria" : "bg-superficie-2"}`}
+              style={{ height: altura(d.total) }}
+            />
+            <div
+              className={`min-w-0 flex-1 rounded-t ${d.concluidos ? "bg-sucesso" : "bg-superficie-2"}`}
+              style={{ height: altura(d.concluidos) }}
             />
           </div>
         ))}
       </div>
-      <div aria-hidden="true" className="flex gap-[2px] text-[10px] text-texto-suave">
+      <div aria-hidden="true" className="flex gap-[3px] text-[10px] text-texto-suave">
         {dias.map((d, i) => (
           <span key={d.dia} className="min-w-0 flex-1 overflow-visible whitespace-nowrap">
             {i % passo === 0 ? ddmm(d.dia) : ""}
@@ -127,9 +210,18 @@ function GraficoPorDia({ dias }: { dias: Metricas["volume"]["porDia"] }) {
 }
 
 /** Ranking com barras horizontais (categoria, sistema, departamento). */
-function Ranking({ itens, vazio }: { itens: ItemRanking[]; vazio: string }) {
+function Ranking({
+  itens,
+  vazio,
+  cor,
+}: {
+  itens: ItemRanking[];
+  vazio: string;
+  /** Classe da barra por item (padrão: azul). */
+  cor?: (nome: string) => string;
+}) {
   if (itens.length === 0) return <p className="text-sm text-texto-suave">{vazio}</p>;
-  const maior = Math.max(...itens.map((i) => i.total));
+  const maior = Math.max(1, ...itens.map((i) => i.total));
   return (
     <ul className="flex flex-col gap-2">
       {itens.slice(0, 8).map((i) => (
@@ -140,7 +232,7 @@ function Ranking({ itens, vazio }: { itens: ItemRanking[]; vazio: string }) {
           </span>
           <span className="h-2 rounded-full bg-superficie-2">
             <span
-              className="block h-full rounded-full bg-primaria"
+              className={`block h-full rounded-full ${cor?.(i.nome) ?? "bg-primaria"}`}
               style={{ width: `${(i.total / maior) * 100}%` }}
             />
           </span>
@@ -214,31 +306,48 @@ function SeletorPeriodo({ periodo }: { periodo: Periodo }) {
 /** Dashboard da TI (ADR 0013): números do período escolhido, todos em horas úteis. */
 export function PainelDashboard({ chave, de, ate }: { chave?: string; de?: string; ate?: string }) {
   const periodo = useMemo(() => montarPeriodo(chave, new Date(), de, ate), [chave, de, ate]);
+  const anterior = useMemo(() => periodoAnterior(periodo), [periodo]);
   const inicio = periodo.inicio.toISOString();
   const fim = periodo.fim.toISOString();
+  const inicioAnterior = anterior.inicio.toISOString();
   const consultar = useCallback(
     async (f: FonteDeDados) => {
+      // Uma leitura só, do início do período anterior até o fim do atual (comparação — ADR 0024).
       const [dados, perfis, categorias] = await Promise.all([
-        f.listarDadosMetricas(inicio, fim),
+        f.listarDadosMetricas(inicioAnterior, fim),
         f.listarPerfisPublicos(),
         f.listarCategorias(),
       ]);
       const expediente = { ...dados.expediente, feriados: new Set(dados.expediente.feriados) };
-      const metricas = calcularMetricas({
-        chamados: dados.chamados,
-        historico: dados.historico,
-        avaliacoes: dados.avaliacoes,
+      const agora = new Date();
+      const calcular = (de: string, ate: string) =>
+        calcularMetricas({
+          chamados: dados.chamados,
+          historico: dados.historico,
+          avaliacoes: dados.avaliacoes,
+          perfis,
+          categorias,
+          periodo: { inicio: new Date(de), fim: new Date(ate) },
+          agora,
+          expediente,
+        });
+      const metricas = calcular(inicio, fim);
+      const metricasAnteriores = calcular(inicioAnterior, inicio);
+      // O "Baixar relatório" (Excel) leva só os chamados do período escolhido.
+      const relatorio = {
+        ...recortarDadosMetricas(dados, inicio, fim),
         perfis,
         categorias,
-        periodo: { inicio: new Date(inicio), fim: new Date(fim) },
-        agora: new Date(),
         expediente,
-      });
-      // Os mesmos dados alimentam o "Baixar relatório" (Excel).
-      const relatorio = { ...dados, perfis, categorias, expediente };
-      return { metricas, expediente: dados.expediente, relatorio };
+      };
+      return {
+        metricas,
+        anteriores: metricasAnteriores.resumo,
+        expediente: dados.expediente,
+        relatorio,
+      };
     },
-    [inicio, fim],
+    [inicio, fim, inicioAnterior],
   );
   const { dados, erro, carregando } = useConsulta(consultar);
   const m = dados?.metricas;
@@ -257,6 +366,9 @@ export function PainelDashboard({ chave, de, ate }: { chave?: string; de?: strin
             De {ddmmaaaa(periodo.de)} a {ddmmaaaa(periodo.ate)} · tempos em horas úteis
             {expediente ? ` (seg–sex, ${expediente})` : ""}
           </p>
+          <p className="text-sm text-texto-suave">
+            Setas comparam com {ddmmaaaa(anterior.de)} a {ddmmaaaa(anterior.ate)}
+          </p>
         </div>
         {dados ? (
           <BotaoRelatorio
@@ -272,13 +384,15 @@ export function PainelDashboard({ chave, de, ate }: { chave?: string; de?: strin
 
       {carregando ? <p className="text-texto-suave">Carregando números...</p> : null}
       {erro ? <p className="text-perigo">{erro.message}</p> : null}
-      {m ? <Conteudo m={m} /> : null}
+      {m && dados ? <Conteudo m={m} antes={dados.anteriores} /> : null}
     </div>
   );
 }
 
-function Conteudo({ m }: { m: Metricas }) {
-  const { resumo, volume, equipe, prazoEspera } = m;
+function Conteudo({ m, antes }: { m: Metricas; antes: Metricas["resumo"] }) {
+  const { resumo, volume, fila, prioridades, qualidade, equipe, prazoEspera } = m;
+  const n = (v: number) => String(v);
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
   return (
     <>
       <Secao titulo="Resumo">
@@ -289,20 +403,69 @@ function Conteudo({ m }: { m: Metricas }) {
             valor={resumo.vencidosAgora}
             destaque={resumo.vencidosAgora ? "text-perigo" : ""}
           />
-          <Numero rotulo="Abertos no período" valor={resumo.abertosNoPeriodo} />
-          <Numero rotulo="Concluídos no período" valor={resumo.concluidosNoPeriodo} />
+          <Numero
+            rotulo="Abertos no período"
+            valor={resumo.abertosNoPeriodo}
+            comparacao={
+              <Variacao
+                atual={resumo.abertosNoPeriodo}
+                anterior={antes.abertosNoPeriodo}
+                melhor={null}
+                formatar={n}
+              />
+            }
+          />
+          <Numero
+            rotulo="Concluídos no período"
+            valor={resumo.concluidosNoPeriodo}
+            comparacao={
+              <Variacao
+                atual={resumo.concluidosNoPeriodo}
+                anterior={antes.concluidosNoPeriodo}
+                melhor="maior"
+                formatar={n}
+              />
+            }
+          />
           <Numero
             rotulo="Tempo médio até iniciar"
             valor={formatarHorasUteis(resumo.tempoMedioIniciar)}
+            detalhe={`Típico: ${formatarHorasUteis(resumo.tempoTipicoIniciar)}`}
+            comparacao={
+              <Variacao
+                atual={resumo.tempoMedioIniciar}
+                anterior={antes.tempoMedioIniciar}
+                melhor="menor"
+                formatar={formatarHorasUteis}
+              />
+            }
           />
           <Numero
             rotulo="Tempo médio até concluir"
             valor={formatarHorasUteis(resumo.tempoMedioConcluir)}
+            detalhe={`Típico: ${formatarHorasUteis(resumo.tempoTipicoConcluir)}`}
+            comparacao={
+              <Variacao
+                atual={resumo.tempoMedioConcluir}
+                anterior={antes.tempoMedioConcluir}
+                melhor="menor"
+                formatar={formatarHorasUteis}
+              />
+            }
           />
           <Numero
             rotulo="Concluídos no prazo"
             valor={porcento(resumo.noPrazo.dentro, resumo.noPrazo.comPrazo)}
             detalhe={`${resumo.noPrazo.dentro} de ${resumo.noPrazo.comPrazo} com prazo`}
+            comparacao={
+              <Variacao
+                atual={fracao(resumo.noPrazo.dentro, resumo.noPrazo.comPrazo)}
+                anterior={fracao(antes.noPrazo.dentro, antes.noPrazo.comPrazo)}
+                melhor="maior"
+                formatar={pct}
+                emPorcento={false}
+              />
+            }
           />
           {/* Pesquisa de satisfação (ADR 0015): média das notas dos concluídos no período. */}
           <Numero
@@ -317,6 +480,15 @@ function Conteudo({ m }: { m: Metricas }) {
               resumo.satisfacao.avaliacoes,
               resumo.satisfacao.concluidos,
             )} dos concluídos`}
+            comparacao={
+              <Variacao
+                atual={resumo.satisfacao.media}
+                anterior={antes.satisfacao.media}
+                melhor="maior"
+                formatar={formatarNota}
+                emPorcento={false}
+              />
+            }
           >
             <Link
               href="/atendimento/avaliacoes"
@@ -326,10 +498,60 @@ function Conteudo({ m }: { m: Metricas }) {
             </Link>
           </Numero>
         </div>
+        <p className="text-xs text-texto-suave">
+          Típico: metade dos chamados levou até esse tempo. Um chamado parado por dias não muda esse
+          número.
+        </p>
+      </Secao>
+
+      <Secao titulo="Fila agora">
+        <div className="grid gap-3 md:grid-cols-3">
+          <Quadro titulo="Por situação">
+            <Ranking
+              itens={fila.porStatus.map((s) => ({
+                nome: rotuloStatus(s.status, "ti").texto,
+                total: s.total,
+              }))}
+              vazio="Nenhum chamado aberto."
+            />
+          </Quadro>
+          <Quadro titulo="Por prioridade">
+            <Ranking
+              itens={fila.porPrioridade.map((p) => ({
+                nome: rotuloPrioridade(p.prioridade),
+                total: p.total,
+              }))}
+              vazio="Nenhum chamado aberto."
+              cor={(nome) =>
+                ({ Alta: "bg-perigo", Crítica: "bg-perigo", Média: "bg-alerta" })[nome] ??
+                "bg-apagado"
+              }
+            />
+          </Quadro>
+          <Quadro titulo="Há quanto tempo estão abertos">
+            <Ranking
+              itens={fila.porIdade.map((f) => ({ nome: f.rotulo, total: f.total }))}
+              vazio="Nenhum chamado aberto."
+            />
+            {fila.maisAntigo ? (
+              <p className="text-sm text-texto-suave">
+                Mais antigo:{" "}
+                <Link
+                  href={`/atendimento/${fila.maisAntigo.id}`}
+                  className="font-semibold text-primaria underline"
+                >
+                  #{fila.maisAntigo.id}
+                </Link>{" "}
+                {fila.maisAntigo.titulo} · há {fila.maisAntigo.dias}{" "}
+                {fila.maisAntigo.dias === 1 ? "dia" : "dias"}
+              </p>
+            ) : null}
+          </Quadro>
+        </div>
       </Secao>
 
       <Secao titulo="Volume">
-        <Quadro titulo="Chamados abertos por dia">
+        <Quadro titulo="Abertos e concluídos por dia">
           <GraficoPorDia dias={volume.porDia} />
         </Quadro>
         <div className="grid gap-3 md:grid-cols-3">
@@ -343,6 +565,68 @@ function Conteudo({ m }: { m: Metricas }) {
             <Ranking itens={volume.porDepartamento} vazio="Nenhum chamado aberto no período." />
           </Quadro>
         </div>
+      </Secao>
+
+      <Secao titulo="Por prioridade">
+        <Quadro className="overflow-x-auto p-0">
+          <table className="w-full min-w-[40rem] text-sm">
+            <thead className="text-left text-xs tracking-wider text-texto-suave uppercase">
+              <tr className="border-b border-borda">
+                <th className="px-4 py-3 font-semibold">Prioridade</th>
+                <th className="px-4 py-3 text-right font-semibold">Abertos</th>
+                <th className="px-4 py-3 text-right font-semibold">Concluídos</th>
+                <th className="px-4 py-3 text-right font-semibold">Até iniciar</th>
+                <th className="px-4 py-3 text-right font-semibold">Até concluir</th>
+                <th className="px-4 py-3 text-right font-semibold">No prazo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {prioridades.map((p) => (
+                <tr key={p.prioridade} className="border-b border-borda last:border-0">
+                  <td className="px-4 py-3">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                        COR_PRIORIDADE[p.prioridade]?.classe ?? "bg-perigo text-white"
+                      }`}
+                    >
+                      {rotuloPrioridade(p.prioridade)}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-right">{p.abertos}</td>
+                  <td className="px-4 py-3 text-right">{p.concluidos}</td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    {formatarHorasUteis(p.tempoMedioIniciar)}
+                    {p.tempoTipicoIniciar !== null ? (
+                      <span className="block text-xs text-texto-suave">
+                        típico {formatarHorasUteis(p.tempoTipicoIniciar)}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    {formatarHorasUteis(p.tempoMedioConcluir)}
+                    {p.tempoTipicoConcluir !== null ? (
+                      <span className="block text-xs text-texto-suave">
+                        típico {formatarHorasUteis(p.tempoTipicoConcluir)}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    {porcento(p.noPrazo.dentro, p.noPrazo.comPrazo)}
+                    {p.noPrazo.comPrazo ? (
+                      <span className="block text-xs text-texto-suave">
+                        {p.noPrazo.dentro} de {p.noPrazo.comPrazo}
+                      </span>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Quadro>
+        <p className="text-xs text-texto-suave">
+          Conta a prioridade que o chamado tem hoje. Abertos e concluídos no período; tempos em
+          média, com o típico embaixo.
+        </p>
       </Secao>
 
       <Secao titulo="Equipe">
@@ -386,6 +670,33 @@ function Conteudo({ m }: { m: Metricas }) {
             </tbody>
           </table>
         </Quadro>
+      </Secao>
+
+      <Secao titulo="Qualidade da solução">
+        <div className="grid gap-3 md:grid-cols-3">
+          <Numero
+            rotulo="Resolvidos sem transferência"
+            valor={porcento(qualidade.semTransferencia, qualidade.concluidos)}
+            detalhe={`${qualidade.semTransferencia} de ${qualidade.concluidos} concluídos no período`}
+          />
+          <Numero
+            rotulo="Voltaram"
+            valor={qualidade.voltaram}
+            detalhe={`Abertos como "O problema voltou" · ${porcento(
+              qualidade.voltaram,
+              qualidade.abertos,
+            )} dos abertos`}
+          />
+          <Numero
+            rotulo="Fechados sem resposta"
+            valor={qualidade.fechadosSemResposta}
+            destaque={qualidade.fechadosSemResposta ? "text-alerta" : ""}
+            detalhe={`Concluídos sozinhos após 48 h úteis sem resposta · ${porcento(
+              qualidade.fechadosSemResposta,
+              qualidade.concluidos,
+            )} dos concluídos`}
+          />
+        </div>
       </Secao>
 
       <Secao titulo="Prazo e espera">

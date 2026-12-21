@@ -42,7 +42,15 @@ describe("PainelDashboard", () => {
     renderizar();
     expect(await screen.findByText("Abertos agora")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "30 dias", selected: true })).toBeInTheDocument();
-    for (const secao of ["Resumo", "Volume", "Equipe", "Prazo e espera"]) {
+    for (const secao of [
+      "Resumo",
+      "Fila agora",
+      "Volume",
+      "Por prioridade",
+      "Equipe",
+      "Qualidade da solução",
+      "Prazo e espera",
+    ]) {
       expect(screen.getByRole("region", { name: secao })).toBeInTheDocument();
     }
     const equipe = screen.getByRole("region", { name: "Equipe" });
@@ -56,6 +64,25 @@ describe("PainelDashboard", () => {
       "/atendimento/avaliacoes",
     );
     expect(within(equipe).getByRole("columnheader", { name: "Nota média" })).toBeInTheDocument();
+  });
+
+  it("compara com o período anterior e mostra os números novos (ADR 0024)", async () => {
+    renderizar();
+    await screen.findByText("Abertos agora");
+    expect(screen.getByText(/^Setas comparam com \d{2}\/\d{2}\/\d{4} a/)).toBeInTheDocument();
+    expect(screen.getAllByLabelText(/^Em relação ao período anterior/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^Típico: (\d|—)/)).toHaveLength(2);
+    const fila = screen.getByRole("region", { name: "Fila agora" });
+    expect(within(fila).getByText("Aguardando solicitante")).toBeInTheDocument();
+    expect(within(fila).getByText("Mais de 7 dias")).toBeInTheDocument();
+    const prioridade = screen.getByRole("region", { name: "Por prioridade" });
+    for (const p of ["Alta", "Média", "Baixa"]) {
+      expect(within(prioridade).getByText(p)).toBeInTheDocument();
+    }
+    const qualidade = screen.getByRole("region", { name: "Qualidade da solução" });
+    expect(within(qualidade).getByText("Resolvidos sem transferência")).toBeInTheDocument();
+    expect(within(qualidade).getByText("Fechados sem resposta")).toBeInTheDocument();
+    expect(screen.getByText(/^A fila (cresceu|diminuiu)|^Entrou o mesmo/)).toBeInTheDocument();
   });
 
   it("'Escolher datas' mostra os campos De e Até", async () => {

@@ -32,6 +32,7 @@ Mais recente primeiro. Uma linha por sessão que alterou o projeto.
 
 | Data | O que mudou |
 |---|---|
+| 2026-12-21 | **Métricas novas do Dashboard** (pedido do dono, [ADR 0024](../adr/0024-metricas-novas-do-dashboard.md)): setas de comparação com o período anterior no Resumo, tempo típico (mediana), seções **Fila agora**, **Por prioridade** e **Qualidade da solução**, e gráfico de abertos x concluídos por dia. Cálculo no navegador, sem migration; o Excel ganhou o tempo típico. Prints do Dashboard refeitos. |
 | 2026-11-12 | Abrir chamado: o campo "Resumo do problema" passa a se chamar **"Assunto"** (formulário, mensagens de erro da API e do site, guias) e a ajuda perde o "Uma frase curta" (fica só o exemplo). Pedido do dono. |
 | 2026-11-11 | **Tutorial do app do Teams** ("Portal de Chamados": benefícios e como instalar pelo Teams → Aplicativos → Criado para sua organização) no "Como abrir um chamado" da TI e no guia do colaborador (peça `GuiaAppTeams`). **Runbook `limpar-base-de-testes.md`**: SQL para zerar chamados e dependentes e voltar a numeração ao #1, mantendo pessoas, Painel, configurações e conversas do bot (antes dos testes com outros usuários). |
 | 2026-11-09 | **Novo passo 1 do "Abrir chamado"** (pedido do dono e do chefe): sai a grade de caixas de tamanhos diferentes, entram **ícones em linha** (círculo grande + nome embaixo, sem caixa; 4 por linha no computador, 2 no celular), no portal e na área da TI. `IconeCategoria` ganha `tamanho="grande"`. Prints do guia (passo 1) e PDF do guia do solicitante refeitos. |
