@@ -6,6 +6,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(11);
 grant central_api to current_user;  -- para assumir o papel da API (só nesta transação)
+-- As funções do pgTAP ficam em "extensions"; o central_api precisa enxergá-las durante o teste.
+grant usage on schema extensions to central_api;
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('d2200001-0000-0000-0000-000000000001', 'sol.config@dommainc.com.br', '{"full_name":"Sol Config"}'),
