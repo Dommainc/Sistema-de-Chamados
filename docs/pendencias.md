@@ -31,6 +31,7 @@ Lista viva. **Toda sessão** que encontrar um problema ou resolver um item atual
 
 | Código | Data | Como foi resolvido |
 |---|---|---|
+| P-048 | 2026-12-21 | **Link `/chamados/N` dos avisos do Teams quebrado com dados reais** (achado na revisão geral): `app/chamados/[id]/route.ts` lia só o cookie do modo de demonstração, e `usuarioDaSessao` dispara erro fora dele. Passou a usar `obterUsuarioSessao` (`lib/sessao-servidor.ts`), com teste. Confirmar no site publicado clicando num aviso. |
 | P-002 | 2026-10-18 | Decisão do dono: sem Docker local; o banco local roda só no CI (job `banco`). |
 | P-032 | 2026-10-18 | API no ar na Vercel com Services (`vercel.json` na raiz, `/api/saude` ok) — ADR 0017. |
 | P-035 | 2026-10-18 | Provedor de e-mail desligado no Supabase da nuvem; login só com conta Microsoft (2026-10-15). |
