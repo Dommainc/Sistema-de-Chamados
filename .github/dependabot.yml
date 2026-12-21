@@ -1,0 +1,60 @@
+# Dependabot — atualizações automáticas de dependências (abre pull requests, nunca faz merge).
+# Toda segunda de manhã. Atualizações pequenas (minor/patch) vêm juntas em um PR por área;
+# versões novas grandes (major) vêm sozinhas, porque costumam quebrar algo e merecem revisão.
+# "cooldown": espera alguns dias depois do lançamento antes de propor, para não pegar
+# versão recém-publicada que depois é retirada (ou comprometida).
+version: 2
+
+updates:
+  # Site (apps/web) — pnpm usa o ecossistema "npm" do Dependabot (lê o pnpm-lock.yaml).
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      site-pequenas:
+        applies-to: version-updates
+        update-types: [minor, patch]
+
+  # API (apps/api) — uv (lê o pyproject.toml e o uv.lock).
+  - package-ecosystem: uv
+    directory: /apps/api
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      api-pequenas:
+        applies-to: version-updates
+        update-types: [minor, patch]
+
+  # GitHub Actions (.github/workflows) — todas juntas, inclusive major.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        applies-to: version-updates
+        patterns: ["*"]
