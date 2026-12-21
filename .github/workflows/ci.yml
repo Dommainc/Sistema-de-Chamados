@@ -164,11 +164,17 @@ jobs:
           cache: pnpm
           cache-dependency-path: apps/web/pnpm-lock.yaml
 
+      # P-051: mais linhas do que o max_rows (1.000) do Supabase, para a camada real provar que lê tudo.
+      - name: Volume acima do limite (1.100 chamados)
+        if: ${{ !cancelled() && steps.supabase.outcome == 'success' }}
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f .github/ci/volume-acima-do-limite.sql
+
       - name: Integração da camada real do front
         if: ${{ !cancelled() && steps.supabase.outcome == 'success' }}
         working-directory: apps/web
         env:
           INTEGRACAO_REAL: "1"
+          VOLUME_ACIMA_DO_LIMITE: "1"
           NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
         run: |
           set -o pipefail

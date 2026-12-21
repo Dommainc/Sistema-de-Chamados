@@ -23,6 +23,7 @@ import { CHAVE_SISTEMA } from "@/lib/sistemas";
 import { clienteNavegador } from "@/lib/supabase/navegador";
 import { chamarApi, type OpcoesApi } from "./api";
 import { metodosConfiguracoes } from "./configuracoes";
+import { emLotes, erroDeLeitura, ler, lerTodas } from "./leitura";
 import {
   anexoDaLinha,
   avaliacaoDaLinha,
@@ -50,21 +51,9 @@ import {
 const ENCERRADOS = "(concluido,cancelado)";
 const TABELAS_AO_VIVO = ["chamados", "mensagens", "historico", "chamado_leituras"] as const;
 
-/** Erro de leitura do Supabase → catálogo (42501 = sem permissão pelo RLS/grant). Nunca a mensagem crua. */
-function erroDeLeitura(erro: PostgrestError): ErroApp {
-  if (erro.code === "42501") return new ErroApp("SEM_PERMISSAO");
-  if (erro.code === "PGRST301" || erro.message?.includes("JWT"))
-    return new ErroApp("SESSAO_EXPIRADA");
-  const convertido = new ErroApp("ERRO_INESPERADO");
-  console.error(`[${convertido.ref}]`, erro.code);
-  return convertido;
-}
-
-/** Resultado de uma consulta do Supabase: os dados ou o erro do catálogo. */
-function ler<T>(resultado: { data: T | null; error: PostgrestError | null }): T {
-  if (resultado.error) throw erroDeLeitura(resultado.error);
-  return resultado.data as T;
-}
+const COLUNAS_HISTORICO = "id, chamado_id, autor_id, acao, de, para, detalhe, publico, criado_em";
+const COLUNAS_AVALIACAO = "chamado_id, avaliador_id, nota, comentario, criado_em";
+const CONTAR = { count: "exact" } as const;
 
 export function criarFonteReal(
   usuario: UsuarioSessao,
@@ -178,11 +167,15 @@ export function criarFonteReal(
     },
 
     async listarPerfisPublicos() {
-      const linhas = ler(
-        await supabase
-          .from("perfis_publicos")
-          .select("id, nome, departamento, papel")
-          .returns<LinhaPerfilPublico[]>(),
+      const linhas = await lerTodas(
+        (de, ate) =>
+          supabase
+            .from("perfis_publicos")
+            .select("id, nome, departamento, papel", CONTAR)
+            .order("id")
+            .range(de, ate)
+            .returns<LinhaPerfilPublico[]>(),
+        (l) => l.id,
       );
       return linhas.map(perfilPublicoDaLinha);
     },
@@ -257,33 +250,57 @@ export function criarFonteReal(
 
     async listarDadosMetricas(inicio, fim): Promise<DadosMetricas> {
       if (usuario.papel !== "ti") throw new ErroApp("SEM_PERMISSAO");
-      const chamados = ler(
-        await supabase
-          .from("chamados")
-          .select(COLUNAS_CHAMADO)
-          .lt("criado_em", fim)
-          .or(
-            `status.not.in.${ENCERRADOS},criado_em.gte.${inicio},concluido_em.gte.${inicio},cancelado_em.gte.${inicio}`,
-          )
-          .returns<LinhaChamado[]>(),
+      // Em páginas (P-051): acima de 1.000 linhas o Supabase cortaria o resto e os números sairiam menores.
+      const chamados = (
+        await lerTodas(
+          (de, ate) =>
+            supabase
+              .from("chamados")
+              .select(COLUNAS_CHAMADO, CONTAR)
+              .lt("criado_em", fim)
+              .or(
+                `status.not.in.${ENCERRADOS},criado_em.gte.${inicio},concluido_em.gte.${inicio},cancelado_em.gte.${inicio}`,
+              )
+              .order("id")
+              .range(de, ate)
+              .returns<LinhaChamado[]>(),
+          (l) => l.id,
+        )
       ).map(chamadoDaLinha);
-      const ids = chamados.map((c) => c.id);
+      // Histórico e avaliações por lotes de ids: o filtro vai no endereço, que não pode crescer sem limite.
+      const lotes = emLotes(chamados.map((c) => c.id));
       const [historico, avaliacoes, configuracoes, feriados] = await Promise.all([
-        ids.length
-          ? supabase
-              .from("historico")
-              .select("id, chamado_id, autor_id, acao, de, para, detalhe, publico, criado_em")
-              .in("chamado_id", ids)
-              .order("criado_em")
-              .returns<LinhaHistorico[]>()
-          : Promise.resolve({ data: [] as LinhaHistorico[], error: null }),
-        ids.length
-          ? supabase
-              .from("avaliacoes")
-              .select("chamado_id, avaliador_id, nota, comentario, criado_em")
-              .in("chamado_id", ids)
-              .returns<LinhaAvaliacao[]>()
-          : Promise.resolve({ data: [] as LinhaAvaliacao[], error: null }),
+        Promise.all(
+          lotes.map((lote) =>
+            lerTodas(
+              (de, ate) =>
+                supabase
+                  .from("historico")
+                  .select(COLUNAS_HISTORICO, CONTAR)
+                  .in("chamado_id", lote)
+                  .order("criado_em")
+                  .order("id")
+                  .range(de, ate)
+                  .returns<LinhaHistorico[]>(),
+              (l) => l.id,
+            ),
+          ),
+        ),
+        Promise.all(
+          lotes.map((lote) =>
+            lerTodas(
+              (de, ate) =>
+                supabase
+                  .from("avaliacoes")
+                  .select(COLUNAS_AVALIACAO, CONTAR)
+                  .in("chamado_id", lote)
+                  .order("chamado_id")
+                  .range(de, ate)
+                  .returns<LinhaAvaliacao[]>(),
+              (l) => l.chamado_id,
+            ),
+          ),
+        ),
         supabase
           .from("configuracoes")
           .select("chave, valor")
@@ -294,8 +311,11 @@ export function criarFonteReal(
       const config = new Map(ler(configuracoes).map((c) => [c.chave, String(c.valor)]));
       return {
         chamados,
-        historico: ler(historico).map(eventoDaLinha),
-        avaliacoes: ler(avaliacoes).map(avaliacaoDaLinha),
+        historico: historico
+          .flat()
+          .sort((x, y) => x.criado_em.localeCompare(y.criado_em) || Number(x.id) - Number(y.id))
+          .map(eventoDaLinha),
+        avaliacoes: avaliacoes.flat().map(avaliacaoDaLinha),
         expediente: {
           inicio: config.get("expediente_inicio") ?? "08:00",
           fim: config.get("expediente_fim") ?? "20:00",
@@ -322,7 +342,7 @@ export function criarFonteReal(
       const linha = ler(
         await supabase
           .from("avaliacoes")
-          .select("chamado_id, avaliador_id, nota, comentario, criado_em")
+          .select(COLUNAS_AVALIACAO)
           .eq("chamado_id", chamadoId)
           .maybeSingle<LinhaAvaliacao>(),
       );
@@ -330,12 +350,16 @@ export function criarFonteReal(
     },
 
     async listarAvaliacoes() {
-      const linhas = ler(
-        await supabase
-          .from("avaliacoes")
-          .select("chamado_id, avaliador_id, nota, comentario, criado_em")
-          .order("criado_em", { ascending: false })
-          .returns<LinhaAvaliacao[]>(),
+      const linhas = await lerTodas(
+        (de, ate) =>
+          supabase
+            .from("avaliacoes")
+            .select(COLUNAS_AVALIACAO, CONTAR)
+            .order("criado_em", { ascending: false })
+            .order("chamado_id", { ascending: false })
+            .range(de, ate)
+            .returns<LinhaAvaliacao[]>(),
+        (l) => l.chamado_id,
       );
       return linhas.map(avaliacaoDaLinha);
     },
@@ -370,27 +394,41 @@ export function criarFonteReal(
     },
 
     async listarChamados(filtro: FiltroChamados) {
-      let consulta = supabase.from("chamados").select(COLUNAS_CHAMADO);
-      if (filtro.escopo === "meus") consulta = consulta.eq("solicitante_id", usuario.id);
-      if (filtro.escopo === "fila")
-        consulta = consulta.eq("status", "pendente").is("responsavel_id", null);
-      if (filtro.escopo === "meus_atendimentos") {
-        consulta = consulta.eq("responsavel_id", usuario.id).not("status", "in", ENCERRADOS);
-      }
-      if (filtro.encerrados === true) consulta = consulta.in("status", ["concluido", "cancelado"]);
-      if (filtro.encerrados === false) consulta = consulta.not("status", "in", ENCERRADOS);
-      const linhas = ler(
-        await consulta.order("criado_em", { ascending: false }).returns<LinhaChamado[]>(),
+      const montar = () => {
+        let consulta = supabase.from("chamados").select(COLUNAS_CHAMADO, CONTAR);
+        if (filtro.escopo === "meus") consulta = consulta.eq("solicitante_id", usuario.id);
+        if (filtro.escopo === "fila")
+          consulta = consulta.eq("status", "pendente").is("responsavel_id", null);
+        if (filtro.escopo === "meus_atendimentos") {
+          consulta = consulta.eq("responsavel_id", usuario.id).not("status", "in", ENCERRADOS);
+        }
+        if (filtro.encerrados === true)
+          consulta = consulta.in("status", ["concluido", "cancelado"]);
+        if (filtro.encerrados === false) consulta = consulta.not("status", "in", ENCERRADOS);
+        return consulta;
+      };
+      const linhas = await lerTodas(
+        (de, ate) =>
+          montar()
+            .order("criado_em", { ascending: false })
+            .order("id", { ascending: false })
+            .range(de, ate)
+            .returns<LinhaChamado[]>(),
+        (l) => l.id,
       );
       return linhas.map(chamadoDaLinha);
     },
 
     async listarQuadro() {
-      const linhas = ler(
-        await supabase
-          .from("chamados_quadro")
-          .select(`${COLUNAS_CHAMADO}, transferido_por, nao_lidas`)
-          .returns<(LinhaChamado & { transferido_por: string | null; nao_lidas: number })[]>(),
+      const linhas = await lerTodas(
+        (de, ate) =>
+          supabase
+            .from("chamados_quadro")
+            .select(`${COLUNAS_CHAMADO}, transferido_por, nao_lidas`, CONTAR)
+            .order("id")
+            .range(de, ate)
+            .returns<(LinhaChamado & { transferido_por: string | null; nao_lidas: number })[]>(),
+        (l) => l.id,
       );
       return linhas.map((l) => ({
         ...chamadoDaLinha(l),
@@ -452,7 +490,7 @@ export function criarFonteReal(
       const linhas = ler(
         await supabase
           .from("historico")
-          .select("id, chamado_id, autor_id, acao, de, para, detalhe, publico, criado_em")
+          .select(COLUNAS_HISTORICO)
           .eq("chamado_id", chamadoId)
           .order("criado_em")
           .order("id")
@@ -534,11 +572,13 @@ export function criarFonteReal(
     },
 
     async contarNaoLidas() {
-      const linhas = ler(
-        await supabase
+      const linhas = await lerTodas((de, ate) =>
+        supabase
           .from("chamados_quadro")
-          .select("id, nao_lidas")
+          .select("id, nao_lidas", CONTAR)
           .gt("nao_lidas", 0)
+          .order("id")
+          .range(de, ate)
           .returns<{ id: number; nao_lidas: number }[]>(),
       );
       return Object.fromEntries(linhas.map((l) => [Number(l.id), Number(l.nao_lidas)]));
