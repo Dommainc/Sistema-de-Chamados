@@ -31,6 +31,7 @@ Lista viva. **Toda sessão** que encontrar um problema ou resolver um item atual
 
 | Código | Data | Como foi resolvido |
 |---|---|---|
+| P-051 | 2026-12-21 | **Números do Dashboard incompletos acima de 1.000 linhas.** O Supabase devolve no máximo `max_rows` (1.000) linhas por consulta e corta o resto sem avisar; o Dashboard (e o relatório Excel) lia chamados, histórico e avaliações do período numa consulta só, com todos os ids no endereço; a tela de Avaliações e as listas (Meus chamados, quadro, não lidas, perfis) também. Agora a camada `real` lê em páginas de 1.000 com ordem estável (`lib/dados/real/leitura.ts`: `lerTodas`) e busca histórico e avaliações em lotes de 200 ids. O cálculo continua no navegador (ADR 0013); a versão simulada não tinha limite. Testes: `leitura.test.ts`, `paginacao.test.ts` (PostgREST de mentira que corta em 1.000, 2.500 chamados) e, no CI, 1.100 chamados carregados no banco descartável (`.github/ci/volume-acima-do-limite.sql`) conferidos por `integracao.test.ts`. |
 | P-002 | 2026-10-18 | Decisão do dono: sem Docker local; o banco local roda só no CI (job `banco`). |
 | P-032 | 2026-10-18 | API no ar na Vercel com Services (`vercel.json` na raiz, `/api/saude` ok) — ADR 0017. |
 | P-035 | 2026-10-18 | Provedor de e-mail desligado no Supabase da nuvem; login só com conta Microsoft (2026-10-15). |

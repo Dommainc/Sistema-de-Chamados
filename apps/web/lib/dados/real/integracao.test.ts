@@ -171,4 +171,29 @@ describe.runIf(ligado)("camada real contra o Supabase local e a API", () => {
     const contadores = await rafael.fonte.obterContadores();
     expect(contadores.fila).toBeGreaterThanOrEqual(0);
   }, 30_000);
+
+  // P-051: o CI carrega .github/ci/volume-acima-do-limite.sql (1.100 chamados da Ana em março/2020, 2 eventos cada)
+  // e liga VOLUME_ACIMA_DO_LIMITE. O Supabase corta em 1.000 linhas por consulta; a camada tem de trazer tudo.
+  it.runIf(process.env.VOLUME_ACIMA_DO_LIMITE === "1")(
+    "volume acima do limite do Supabase: Dashboard e listas trazem todas as linhas",
+    async () => {
+      const ana = await entrar("ana@teste.local");
+      const rafael = await entrar("tec@teste.local");
+      const dados = await rafael.fonte.listarDadosMetricas(
+        "2020-03-01T03:00:00.000Z",
+        "2020-04-01T03:00:00.000Z",
+      );
+      const doVolume = dados.chamados.filter((c) => c.titulo.startsWith("Volume acima do limite"));
+      expect(doVolume).toHaveLength(1100);
+      const ids = new Set(doVolume.map((c) => c.id));
+      expect(dados.historico.filter((h) => ids.has(h.chamadoId))).toHaveLength(2200);
+
+      const daAna = await ana.fonte.listarChamados({ escopo: "meus" });
+      expect(daAna.filter((c) => ids.has(c.id))).toHaveLength(1100);
+      const todos = await rafael.fonte.listarChamados({ escopo: "todos", encerrados: false });
+      expect(todos.filter((c) => ids.has(c.id))).toHaveLength(1100);
+      expect(new Set(todos.map((c) => c.id)).size).toBe(todos.length);
+    },
+    60_000,
+  );
 });
