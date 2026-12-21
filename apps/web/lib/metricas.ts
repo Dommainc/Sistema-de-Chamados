@@ -2,9 +2,16 @@
 // recebe os chamados e o histórico que a TI já pode ler (RLS) e devolve os números da tela.
 // Tempos em HORAS ÚTEIS (seg–sex, 08–20, sem feriados), como as automações.
 
-import type { Avaliacao, Categoria, Chamado, EventoHistorico } from "@/lib/dominio/tipos";
+import type {
+  Avaliacao,
+  Categoria,
+  Chamado,
+  EventoHistorico,
+  Prioridade,
+  StatusChamado,
+} from "@/lib/dominio/tipos";
 import { horasUteisEntre, type ExpedienteConfig } from "@/lib/dominio/horario-util";
-import type { PerfilPublico } from "@/lib/dados/tipos";
+import type { DadosMetricas, PerfilPublico } from "@/lib/dados/tipos";
 import { CHAVE_SISTEMA, SEM_SISTEMA } from "@/lib/sistemas";
 
 // ------------------------------------------------------------------ período
@@ -84,6 +91,61 @@ export function montarPeriodo(
   }
 }
 
+/**
+ * Período anterior, para a comparação do Resumo (ADR 0024).
+ * "Este mês" → os mesmos dias do mês anterior (01/10–08/10 → 01/09–08/09); "Mês passado" → o mês inteiro antes;
+ * 7 dias, 30 dias e datas escolhidas → o mesmo número de dias, logo antes.
+ */
+export function periodoAnterior(p: Pick<Periodo, "chave" | "inicio" | "fim" | "de" | "ate">): {
+  inicio: Date;
+  fim: Date;
+  de: string;
+  ate: string;
+} {
+  const faixa = (de: string, ate: string) => ({
+    inicio: meiaNoiteSp(de),
+    fim: meiaNoiteSp(somarDias(ate, 1)),
+    de,
+    ate,
+  });
+  if (p.chave === "mes" || p.chave === "mes_passado") {
+    const ultimoDoAnterior = somarDias(p.de, -1); // p.de é sempre dia 1
+    const de = `${ultimoDoAnterior.slice(0, 8)}01`;
+    if (p.chave === "mes_passado") return faixa(de, ultimoDoAnterior);
+    const ate = `${de.slice(0, 8)}${p.ate.slice(8, 10)}`;
+    return faixa(de, ate <= ultimoDoAnterior ? ate : ultimoDoAnterior);
+  }
+  const dias = Math.round((p.fim.getTime() - p.inicio.getTime()) / DIA_MS);
+  return faixa(somarDias(p.de, -dias), somarDias(p.de, -1));
+}
+
+/**
+ * Recorta os dados lidos para um período maior (atual + anterior) de volta ao período, com a mesma regra
+ * de `listarDadosMetricas`: abertos agora ou abertos/encerrados no período. Usado pelo relatório Excel.
+ */
+export function recortarDadosMetricas(
+  dados: DadosMetricas,
+  inicio: string,
+  fim: string,
+): DadosMetricas {
+  const ini = new Date(inicio).getTime();
+  const fi = new Date(fim).getTime();
+  const t = (iso: string) => new Date(iso).getTime();
+  const chamados = dados.chamados.filter((c) => {
+    if (t(c.criadoEm) >= fi) return false;
+    if (!ENCERRADOS.has(c.status)) return true;
+    const encerrado = c.concluidoEm ?? c.canceladoEm ?? c.atualizadoEm;
+    return t(encerrado) >= ini || t(c.criadoEm) >= ini;
+  });
+  const ids = new Set(chamados.map((c) => c.id));
+  return {
+    ...dados,
+    chamados,
+    historico: dados.historico.filter((h) => ids.has(h.chamadoId)),
+    avaliacoes: dados.avaliacoes.filter((a) => ids.has(a.chamadoId)),
+  };
+}
+
 // ------------------------------------------------------------------ métricas
 
 export interface EntradaMetricas {
@@ -131,6 +193,35 @@ export interface Cancelamento {
   porNome: string | null;
 }
 
+/** Situações de um chamado aberto, na ordem do quadro. */
+export const STATUS_ABERTOS = [
+  "pendente",
+  "em_andamento",
+  "aguardando_usuario",
+  "transferido",
+] as const satisfies readonly StatusChamado[];
+
+/** Idade dos chamados abertos, em dias corridos desde a abertura. */
+export const FAIXAS_IDADE = [
+  { rotulo: "Menos de 1 dia", ateDias: 1 },
+  { rotulo: "1 a 3 dias", ateDias: 3 },
+  { rotulo: "3 a 7 dias", ateDias: 7 },
+  { rotulo: "Mais de 7 dias", ateDias: Infinity },
+] as const;
+
+export interface MetricaPrioridade {
+  prioridade: Prioridade;
+  /** Abertos no período com esta prioridade (a prioridade de agora). */
+  abertos: number;
+  concluidos: number;
+  /** Horas úteis; null = sem dados. */
+  tempoMedioIniciar: number | null;
+  tempoTipicoIniciar: number | null;
+  tempoMedioConcluir: number | null;
+  tempoTipicoConcluir: number | null;
+  noPrazo: { dentro: number; comPrazo: number };
+}
+
 export interface Metricas {
   resumo: {
     abertosAgora: number;
@@ -140,16 +231,40 @@ export interface Metricas {
     /** Horas úteis; null = sem dados no período. */
     tempoMedioIniciar: number | null;
     tempoMedioConcluir: number | null;
+    /** Mediana ("tempo típico"): metade dos chamados levou até isso. Um chamado parado não distorce. */
+    tempoTipicoIniciar: number | null;
+    tempoTipicoConcluir: number | null;
     /** Concluídos no período que tinham prazo: quantos antes do prazo. */
     noPrazo: { dentro: number; comPrazo: number };
     /** Avaliações dos chamados concluídos no período (ADR 0015). */
     satisfacao: { media: number | null; avaliacoes: number; concluidos: number };
   };
   volume: {
-    porDia: { dia: string; total: number }[];
+    /** total = abertos no dia; concluidos = concluídos no dia. */
+    porDia: { dia: string; total: number; concluidos: number }[];
     porCategoria: ItemRanking[];
     porSistema: ItemRanking[];
     porDepartamento: ItemRanking[];
+  };
+  /** Fila de agora (não depende do período). */
+  fila: {
+    porStatus: { status: (typeof STATUS_ABERTOS)[number]; total: number }[];
+    porPrioridade: { prioridade: Prioridade; total: number }[];
+    porIdade: { rotulo: string; total: number }[];
+    maisAntigo: { id: number; titulo: string; dias: number } | null;
+  };
+  /** Por prioridade (Alta · Média · Baixa; Crítica só se houver). */
+  prioridades: MetricaPrioridade[];
+  /** Qualidade da solução, sobre os concluídos (e abertos) no período. */
+  qualidade: {
+    concluidos: number;
+    /** Concluídos sem nenhuma transferência. */
+    semTransferencia: number;
+    /** Concluídos sozinhos depois de 48 h úteis sem resposta do solicitante (ADR 0019). */
+    fechadosSemResposta: number;
+    abertos: number;
+    /** Abertos no período como "O problema voltou" (continuação de um concluído). */
+    voltaram: number;
   };
   equipe: MetricaTecnico[];
   prazoEspera: {
@@ -171,6 +286,17 @@ export const SEM_DEPARTAMENTO = "Sem departamento";
 
 const media = (valores: number[]) =>
   valores.length ? valores.reduce((a, b) => a + b, 0) / valores.length : null;
+
+/** Mediana: o valor do meio (média dos dois do meio quando a quantidade é par). */
+export function mediana(valores: readonly number[]): number | null {
+  if (!valores.length) return null;
+  const ordenados = [...valores].sort((a, b) => a - b);
+  const meio = Math.floor(ordenados.length / 2);
+  return ordenados.length % 2 ? ordenados[meio]! : (ordenados[meio - 1]! + ordenados[meio]!) / 2;
+}
+
+const ORDEM_PRIORIDADE: Prioridade[] = ["critica", "alta", "media", "baixa"];
+const MOTIVO_SEM_RESPOSTA = "sem_resposta_48h_uteis";
 
 function ranking(nomes: string[]): ItemRanking[] {
   const contagem = new Map<string, number>();
@@ -208,10 +334,12 @@ export function calcularMetricas(e: EntradaMetricas): Metricas {
   const cancelados = e.chamados.filter((c) => c.status === "cancelado" && noPeriodo(c.canceladoEm));
 
   // Tempo até iniciar: da abertura até o primeiro "Iniciar" (chamados abertos no período).
-  const tempoIniciar = criados.flatMap((c) => {
-    const inicio = eventosDe.get(c.id)?.find((h) => h.acao === "assumido");
-    return inicio ? [uteis(c.criadoEm, inicio.criadoEm)] : [];
-  });
+  const temposIniciar = (lista: Chamado[]) =>
+    lista.flatMap((c) => {
+      const inicio = eventosDe.get(c.id)?.find((h) => h.acao === "assumido");
+      return inicio ? [uteis(c.criadoEm, inicio.criadoEm)] : [];
+    });
+  const tempoIniciar = temposIniciar(criados);
   const tempoConcluir = (c: Chamado) => uteis(c.criadoEm, c.concluidoEm!);
   const dentroDoPrazo = (c: Chamado) =>
     !!c.prazoSla && new Date(c.concluidoEm!).getTime() <= new Date(c.prazoSla).getTime();
@@ -222,11 +350,72 @@ export function calcularMetricas(e: EntradaMetricas): Metricas {
     lista.flatMap((c) => (notaDe.has(c.id) ? [notaDe.get(c.id)!] : []));
 
   // Volume por dia (todos os dias do período, mesmo sem chamado).
-  const porDia: { dia: string; total: number }[] = [];
+  const porDia: Metricas["volume"]["porDia"] = [];
   for (let t = ini; t < fim; t += DIA_MS) {
     const dia = diaSp(new Date(t + 12 * 3_600_000));
-    porDia.push({ dia, total: criados.filter((c) => diaSp(new Date(c.criadoEm)) === dia).length });
+    porDia.push({
+      dia,
+      total: criados.filter((c) => diaSp(new Date(c.criadoEm)) === dia).length,
+      concluidos: concluidos.filter((c) => diaSp(new Date(c.concluidoEm!)) === dia).length,
+    });
   }
+
+  // Fila de agora: situação, prioridade e idade (dias corridos) dos chamados não encerrados.
+  const idadeDias = (c: Chamado) => (agora.getTime() - new Date(c.criadoEm).getTime()) / DIA_MS;
+  const maisAntigo = [...abertos].sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))[0];
+  const fila: Metricas["fila"] = {
+    porStatus: STATUS_ABERTOS.map((status) => ({
+      status,
+      total: abertos.filter((c) => c.status === status).length,
+    })),
+    porPrioridade: ORDEM_PRIORIDADE.map((prioridade) => ({
+      prioridade,
+      total: abertos.filter((c) => c.prioridade === prioridade).length,
+    })).filter((p) => p.prioridade !== "critica" || p.total > 0),
+    porIdade: FAIXAS_IDADE.map((f, i) => ({
+      rotulo: f.rotulo,
+      total: abertos.filter((c) => {
+        const d = idadeDias(c);
+        return d >= (i ? FAIXAS_IDADE[i - 1]!.ateDias : 0) && d < f.ateDias;
+      }).length,
+    })),
+    maisAntigo: maisAntigo
+      ? { id: maisAntigo.id, titulo: maisAntigo.titulo, dias: Math.floor(idadeDias(maisAntigo)) }
+      : null,
+  };
+
+  // Por prioridade (a de agora): abertos e concluídos no período, tempos e prazo.
+  const prioridades: MetricaPrioridade[] = ORDEM_PRIORIDADE.map((prioridade) => {
+    const abertosP = criados.filter((c) => c.prioridade === prioridade);
+    const concluidosP = concluidos.filter((c) => c.prioridade === prioridade);
+    const iniciar = temposIniciar(abertosP);
+    const concluir = concluidosP.map(tempoConcluir);
+    const comPrazoP = concluidosP.filter((c) => c.prazoSla);
+    return {
+      prioridade,
+      abertos: abertosP.length,
+      concluidos: concluidosP.length,
+      tempoMedioIniciar: media(iniciar),
+      tempoTipicoIniciar: mediana(iniciar),
+      tempoMedioConcluir: media(concluir),
+      tempoTipicoConcluir: mediana(concluir),
+      noPrazo: { dentro: comPrazoP.filter(dentroDoPrazo).length, comPrazo: comPrazoP.length },
+    };
+  }).filter((p) => p.prioridade !== "critica" || p.abertos > 0 || p.concluidos > 0);
+
+  // Qualidade: concluídos sem transferência, fechados sozinhos (48 h úteis) e "O problema voltou".
+  const eventos = (c: Chamado) => eventosDe.get(c.id) ?? [];
+  const qualidade: Metricas["qualidade"] = {
+    concluidos: concluidos.length,
+    semTransferencia: concluidos.filter((c) => !eventos(c).some((h) => h.acao === "transferido"))
+      .length,
+    fechadosSemResposta: concluidos.filter(
+      (c) =>
+        eventos(c).findLast((h) => h.acao === "concluido")?.detalhe.motivo === MOTIVO_SEM_RESPOSTA,
+    ).length,
+    abertos: criados.length,
+    voltaram: criados.filter((c) => c.continuacaoDe != null).length,
+  };
 
   // Equipe: todos os técnicos da TI (mesmo quem não teve chamado no período).
   const transferencias = e.historico.filter(
@@ -298,6 +487,8 @@ export function calcularMetricas(e: EntradaMetricas): Metricas {
       concluidosNoPeriodo: concluidos.length,
       tempoMedioIniciar: media(tempoIniciar),
       tempoMedioConcluir: media(concluidos.map(tempoConcluir)),
+      tempoTipicoIniciar: mediana(tempoIniciar),
+      tempoTipicoConcluir: mediana(concluidos.map(tempoConcluir)),
       noPrazo: { dentro: comPrazo.filter(dentroDoPrazo).length, comPrazo: comPrazo.length },
       satisfacao: {
         media: media(notas(concluidos)),
@@ -318,6 +509,9 @@ export function calcularMetricas(e: EntradaMetricas): Metricas {
         criados.map((c) => perfil.get(c.solicitanteId)?.departamento?.trim() || SEM_DEPARTAMENTO),
       ),
     },
+    fila,
+    prioridades,
+    qualidade,
     equipe,
     prazoEspera: {
       porCategoria: [...prazoPorCategoria.values()].sort(
@@ -341,6 +535,23 @@ export function calcularMetricas(e: EntradaMetricas): Metricas {
           };
         }),
     },
+  };
+}
+
+export interface Comparacao {
+  tendencia: "subiu" | "desceu" | "igual";
+  /** Variação em % sobre o anterior; null quando o anterior é zero. */
+  porcento: number | null;
+}
+
+/** Atual x período anterior (ADR 0024). null = falta um dos dois valores. */
+export function comparar(atual: number | null, anterior: number | null): Comparacao | null {
+  if (atual === null || anterior === null) return null;
+  const diferenca = atual - anterior;
+  const tendencia = Math.abs(diferenca) < 1e-9 ? "igual" : diferenca > 0 ? "subiu" : "desceu";
+  return {
+    tendencia,
+    porcento: anterior === 0 ? null : Math.round((Math.abs(diferenca) / Math.abs(anterior)) * 100),
   };
 }
 

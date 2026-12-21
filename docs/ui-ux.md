@@ -243,11 +243,21 @@ avatar + nome + "3 em atendimento". No celular: barra escura com busca abaixo.
 10. **Dashboard** (`/atendimento/dashboard`, *2026-10-08 — ADR 0013*): botão **"📊 Dashboard"** na barra escura, ao lado da
     busca (no celular, ao lado da busca na segunda linha; destacado quando a página está aberta). Título "Dashboard",
     "De 09/09/2026 a 08/10/2026 · tempos em horas úteis", seletor **7 dias · 30 dias · Este mês · Mês passado ·
-    Escolher datas** (padrão 30 dias; no celular rola de lado). Quatro seções:
-    - **Resumo**: 7 cartões — Abertos agora · Vencidos agora (vermelho se > 0) · Abertos no período · Concluídos no
-      período · Tempo médio até iniciar · Tempo médio até concluir · Concluídos no prazo (% e "7 de 9 com prazo").
-    - **Volume**: barras de "Chamados abertos por dia" e três rankings com barra (por categoria, sistema, departamento).
+    Escolher datas** (padrão 30 dias; no celular rola de lado). Embaixo do título, "Setas comparam com
+    dd/mm/aaaa a dd/mm/aaaa" (período anterior — *2026-12-21, ADR 0024*). Seções:
+    - **Resumo**: 8 cartões — Abertos agora · Vencidos agora (vermelho se > 0) · Abertos no período · Concluídos no
+      período · Tempo médio até iniciar · Tempo médio até concluir · Concluídos no prazo (% e "7 de 9 com prazo") ·
+      Satisfação média. Os do período têm a linha **"↑ 20% · antes 10"** (verde = melhorou, vermelho = piorou,
+      cinza = neutro); os de tempo mostram também **"Típico: 2 h"** (mediana), explicado numa nota embaixo.
+    - **Fila agora**: três quadros com barras — por situação, por prioridade (vermelho, âmbar, cinza) e "Há quanto
+      tempo estão abertos" (menos de 1 dia · 1 a 3 · 3 a 7 · mais de 7 dias), com o **mais antigo** (link).
+    - **Volume**: "Abertos e concluídos por dia" (barras lado a lado, azul e verde, com legenda e "A fila cresceu/
+      diminuiu N no período") e três rankings com barra (por categoria, sistema, departamento).
+    - **Por prioridade**: tabela Alta · Média · Baixa — abertos, concluídos, até iniciar e até concluir (média, com
+      o típico embaixo) e % no prazo.
     - **Equipe**: tabela por técnico — concluídos, em atendimento agora, tempo médio até concluir, transferiu, recebeu.
+    - **Qualidade da solução**: Resolvidos sem transferência (%) · Voltaram ("O problema voltou") · Fechados sem
+      resposta (48 h úteis; âmbar se > 0).
     - **Prazo e espera**: % no prazo por categoria (barra verde sobre vermelho-claro), concluídos sem prazo, em
       atendimento sem prazo (âmbar se > 0), tempo médio aguardando o usuário e os últimos cancelamentos com motivo.
 11. **Pesquisa de satisfação** (*2026-10-09 — ADR 0015*):

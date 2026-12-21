@@ -38,4 +38,5 @@ por mês.
 - Com o volume da DOMMA, a leitura é pequena (centenas de linhas). **Se crescer**, a conta pode virar uma view ou
   função no banco devolvendo o mesmo formato, sem mudar a tela.
 - Departamento ainda é texto livre: o ranking fica confiável com a lista do RH (P-041).
-- Fora por enquanto: exportar para Excel e comparação com o período anterior.
+- Fora por enquanto: exportar para Excel e comparação com o período anterior. *(Ambos feitos depois: Excel em
+  2026-10-18; comparação e outras métricas no [ADR 0024](0024-metricas-novas-do-dashboard.md).)*

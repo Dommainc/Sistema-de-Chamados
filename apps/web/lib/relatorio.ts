@@ -162,6 +162,8 @@ export function linhasResumo(m: Metricas, periodo: string): [string, string | nu
     ["Concluídos no período", r.concluidosNoPeriodo],
     ["Tempo médio até iniciar (horas úteis)", formatarHorasUteis(r.tempoMedioIniciar)],
     ["Tempo médio até concluir (horas úteis)", formatarHorasUteis(r.tempoMedioConcluir)],
+    ["Tempo típico até iniciar (horas úteis)", formatarHorasUteis(r.tempoTipicoIniciar)],
+    ["Tempo típico até concluir (horas úteis)", formatarHorasUteis(r.tempoTipicoConcluir)],
     [
       "Concluídos no prazo",
       `${porcento(r.noPrazo.dentro, r.noPrazo.comPrazo)} (${r.noPrazo.dentro} de ${r.noPrazo.comPrazo} com prazo)`,
