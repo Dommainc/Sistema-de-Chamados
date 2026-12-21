@@ -512,3 +512,24 @@ def test_tecnico_nao_inicia_nem_recebe_o_proprio_chamado(cliente, como):
         json={"destino_id": RAFAEL, "motivo": "ele sabe resolver"},
     )
     assert codigo(transferir) == "CHAMADO_PROPRIO"
+
+
+# ------------------------------------------------------------- dois técnicos no mesmo chamado (P-052)
+def test_quem_inicia_depois_recebe_aviso_claro_e_clique_duplo_nao_duplica(cliente, como, estado):
+    numero = _abrir(cliente, como, ANA).json()["id"]
+    assert cliente.post(f"/chamados/{numero}/assumir", headers=como(RAFAEL)).status_code == 200
+    assumidos = [e for e in estado.eventos if e.acao == "assumido" and e.chamado_id == numero]
+    assert len(assumidos) == 1
+
+    # Outro técnico chegou depois: mensagem clara, nada muda.
+    depois = cliente.post(f"/chamados/{numero}/assumir", headers=como(THIAGO))
+    assert depois.status_code == 409
+    assert codigo(depois) == "CHAMADO_JA_INICIADO"
+    assert estado.chamados[numero].responsavel_id == RAFAEL
+
+    # Clique duplo de quem iniciou: devolve o chamado como está, sem novo histórico.
+    de_novo = cliente.post(f"/chamados/{numero}/assumir", headers=como(RAFAEL))
+    assert de_novo.status_code == 200, de_novo.text
+    assert de_novo.json()["responsavel_id"] == RAFAEL
+    assumidos = [e for e in estado.eventos if e.acao == "assumido" and e.chamado_id == numero]
+    assert len(assumidos) == 1

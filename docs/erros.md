@@ -29,6 +29,7 @@ Formato da API:
 | `AVALIACAO_INDISPONIVEL` | Avaliar chamado ainda não concluído (ADR 0015) | Só dá para avaliar depois que o chamado for concluído. | Aviso |
 | `AVALIACAO_JA_ENVIADA` | Avaliar de novo o mesmo chamado | Você já avaliou este chamado. | Aviso |
 | `CHAMADO_PROPRIO` | Técnico tentando iniciar (ou receber por transferência) o chamado que ele mesmo abriu | Este chamado é seu: peça para um colega da TI atender. | Aviso |
+| `CHAMADO_JA_INICIADO` | Dois técnicos clicam em Iniciar ao mesmo tempo: o que chega depois perde a disputa (P-052) | Outro técnico acabou de iniciar este chamado. Atualize a tela para ver quem está atendendo. | Aviso |
 | `NOME_DUPLICADO` | Configurações: opção, assunto ou resposta pronta com nome que já existe (ADR 0022) | Já existe {campo} na lista. Use outro nome. | Abaixo do campo |
 | `OPCOES_VAZIAS` | Configurações: tirar todas as opções de uma pergunta | Deixe pelo menos uma opção na lista. | Aviso |
 | `OPCAO_COM_PERGUNTAS` | Configurações: tirar uma opção que abre outra pergunta (ex.: Sienge → módulo) | {campo} tem uma pergunta que depende dela (ex.: o módulo) e não pode sair da lista. | Aviso |

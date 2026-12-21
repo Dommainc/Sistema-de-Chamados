@@ -34,6 +34,7 @@ describe("catálogo de erros", () => {
         "AVALIACAO_INDISPONIVEL",
         "AVALIACAO_JA_ENVIADA",
         "CHAMADO_PROPRIO",
+        "CHAMADO_JA_INICIADO",
         "NOME_DUPLICADO",
         "OPCOES_VAZIAS",
         "OPCAO_COM_PERGUNTAS",

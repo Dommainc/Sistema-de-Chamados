@@ -23,6 +23,8 @@ export const CATALOGO = {
   AVALIACAO_INDISPONIVEL: "Só dá para avaliar depois que o chamado for concluído.",
   AVALIACAO_JA_ENVIADA: "Você já avaliou este chamado.",
   CHAMADO_PROPRIO: "Este chamado é seu: peça para um colega da TI atender.",
+  CHAMADO_JA_INICIADO:
+    "Outro técnico acabou de iniciar este chamado. Atualize a tela para ver quem está atendendo.",
   NOME_DUPLICADO: "Já existe {campo} na lista. Use outro nome.",
   OPCOES_VAZIAS: "Deixe pelo menos uma opção na lista.",
   OPCAO_COM_PERGUNTAS:
