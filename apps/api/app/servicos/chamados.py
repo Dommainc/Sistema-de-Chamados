@@ -70,8 +70,16 @@ async def _eu(repo: Repositorio) -> PerfilLinha:
     return perfil
 
 
-async def _chamado_visivel(repo: Repositorio, eu: PerfilLinha, chamado_id: int) -> ChamadoLinha:
-    """Solicitante: inexistente e alheio dão o MESMO erro (não revela quais números existem)."""
+async def _chamado_visivel(
+    repo: Repositorio, eu: PerfilLinha, chamado_id: int, *, travar: bool = False
+) -> ChamadoLinha:
+    """Solicitante: inexistente e alheio dão o MESMO erro (não revela quais números existem).
+
+    travar=True (toda ação que grava): trava a linha ANTES de ler, para duas ações ao mesmo tempo
+    não decidirem em cima do mesmo retrato do chamado (P-052, docs/adr/0023).
+    """
+    if travar:
+        await repo.travar_chamado(chamado_id)
     chamado = await repo.obter_chamado(chamado_id)
     if chamado is not None:
         return chamado
@@ -214,7 +222,14 @@ async def executar_acao(
     eu = await _eu(repo)
     if acao == "resposta_solicitante":
         raise ErroApp("SEM_PERMISSAO", detalhe="automática: só acontece ao responder no chat")
-    chamado = await _chamado_visivel(repo, eu, chamado_id)
+    chamado = await _chamado_visivel(repo, eu, chamado_id, travar=True)
+    if acao == "assumir" and chamado.status in ("em_andamento", "aguardando_usuario"):
+        # Dois cliques em Iniciar ao mesmo tempo (P-052): quem chegou depois já lê o chamado
+        # iniciado. O próprio técnico (clique duplo) recebe o chamado como está, sem gravar de novo.
+        if chamado.responsavel_id == eu.id:
+            return chamado
+        if eu.papel == "ti":
+            raise ErroApp("CHAMADO_JA_INICIADO")
     resultado = validar_acao(_para_transicao(chamado), acao, Ator(eu.id, eu.papel), dados)
 
     if acao == "transferir" and resultado.responsavel_id not in await repo.listar_tecnicos_ativos():
@@ -281,7 +296,7 @@ async def definir_prazo(
     nova previsão e o motivo) e avisa o solicitante, na mesma transação.
     """
     eu = await _eu(repo)
-    chamado = await _chamado_visivel(repo, eu, chamado_id)
+    chamado = await _chamado_visivel(repo, eu, chamado_id, travar=True)
     if eu.papel != "ti":
         raise ErroApp("SEM_PERMISSAO", detalhe="só a TI define o prazo")
     if esta_encerrado(chamado.status):
@@ -329,7 +344,7 @@ async def definir_prioridade(
     Grava no histórico interno (publico = False). Não avisa o solicitante.
     """
     eu = await _eu(repo)
-    chamado = await _chamado_visivel(repo, eu, chamado_id)
+    chamado = await _chamado_visivel(repo, eu, chamado_id, travar=True)
     if eu.papel != "ti":
         raise ErroApp("SEM_PERMISSAO", detalhe="só a TI define a prioridade")
     if esta_encerrado(chamado.status):
@@ -365,7 +380,7 @@ async def avaliar(
     na mesma transação. Sem prazo para avaliar.
     """
     eu = await _eu(repo)
-    chamado = await _chamado_visivel(repo, eu, chamado_id)
+    chamado = await _chamado_visivel(repo, eu, chamado_id, travar=True)
     if chamado.solicitante_id != eu.id:
         raise ErroApp("SEM_PERMISSAO", detalhe="só o solicitante avalia")
     if chamado.status != "concluido":
@@ -410,7 +425,7 @@ async def enviar_mensagem(
     uploads: list[UploadInformado],
 ) -> MensagemCriada:
     eu = await _eu(repo)
-    chamado = await _chamado_visivel(repo, eu, chamado_id)
+    chamado = await _chamado_visivel(repo, eu, chamado_id, travar=True)
     if esta_encerrado(chamado.status):
         raise ErroApp(
             "TRANSICAO_INVALIDA",

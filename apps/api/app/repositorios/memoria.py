@@ -90,6 +90,9 @@ class RepositorioMemoria:
         chamado = self._e.chamados.get(chamado_id)
         return chamado if chamado and self._vejo_chamado(chamado) else None
 
+    async def travar_chamado(self, chamado_id: int) -> None:
+        """Em memória não há concorrência: nada a travar."""
+
     async def obter_anexo(self, anexo_id: str) -> AnexoLinha | None:
         anexo = next((a for a in self._e.anexos if a.id == anexo_id), None)
         if anexo is None:

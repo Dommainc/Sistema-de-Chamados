@@ -135,6 +135,14 @@ class Repositorio(Protocol):
         """Só devolve o chamado se o usuário pode vê-lo (RLS)."""
         ...
 
+    async def travar_chamado(self, chamado_id: int) -> None:
+        """Trava a linha do chamado até o fim da transação (P-052, docs/adr/0023).
+
+        Quem chega depois ESPERA e, ao ler, já vê o que o primeiro gravou. Chamar antes de
+        `obter_chamado` em toda ação que grava. Não revela nada: não devolve a linha.
+        """
+        ...
+
     async def obter_anexo(self, anexo_id: str) -> AnexoLinha | None:
         """Só devolve se o usuário pode vê-lo (anexo de nota interna some para o solicitante)."""
         ...

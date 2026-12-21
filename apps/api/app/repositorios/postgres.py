@@ -105,6 +105,15 @@ class RepositorioPostgres:
         )
         return _chamado(linha) if linha else None
 
+    async def travar_chamado(self, chamado_id: int) -> None:
+        # Como central_api: `authenticated` não tem UPDATE em chamados, e FOR ... UPDATE exige.
+        # "no key update" basta para enfileirar as ações e não segura os inserts que só
+        # referenciam o chamado (historico, mensagens, notificacoes).
+        await self._t.como_api()
+        await self._c.execute(
+            "select 1 from public.chamados where id = $1 for no key update", chamado_id
+        )
+
     async def obter_anexo(self, anexo_id: str) -> AnexoLinha | None:
         await self._t.como_usuario()
         linha = await self._c.fetchrow(

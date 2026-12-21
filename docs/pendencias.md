@@ -31,6 +31,7 @@ Lista viva. **Toda sessão** que encontrar um problema ou resolver um item atual
 
 | Código | Data | Como foi resolvido |
 |---|---|---|
+| P-052 | 2026-12-21 | **Dois técnicos iniciavam o mesmo chamado** (achado na revisão de código): a API lia sem travar a linha, o segundo clique em Iniciar gravava por cima e o histórico ficava com dois "assumido". Agora toda ação que grava trava a linha antes de ler (ADR 0023); quem chega depois recebe `CHAMADO_JA_INICIADO`. Teste de concorrência em `apps/api/tests/integracao/test_concorrencia_banco.py`. |
 | P-002 | 2026-10-18 | Decisão do dono: sem Docker local; o banco local roda só no CI (job `banco`). |
 | P-032 | 2026-10-18 | API no ar na Vercel com Services (`vercel.json` na raiz, `/api/saude` ok) — ADR 0017. |
 | P-035 | 2026-10-18 | Provedor de e-mail desligado no Supabase da nuvem; login só com conta Microsoft (2026-10-15). |
