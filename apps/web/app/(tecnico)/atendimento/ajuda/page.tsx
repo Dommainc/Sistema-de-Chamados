@@ -63,8 +63,9 @@ export default function PaginaAjudaTi() {
           <strong>Aguardando solicitante</strong>, <strong>Concluídos</strong> e{" "}
           <strong>Cancelados</strong> (Concluídos e Cancelados mostram os dos últimos 7 dias; os
           mais antigos aparecem na busca e no relatório). Em cima, o resumo (em aberto, atrasados e
-          aguardando) e os filtros: responsável, categoria, sistema, prioridade e{" "}
-          <strong>Só os meus</strong>.
+          aguardando); logo abaixo, a troca <strong>Quadro | Lista</strong> e os filtros: status,
+          responsável, categoria, sistema, prioridade e <strong>Só os meus</strong>.{" "}
+          <strong>Limpar filtros</strong> tira todos de uma vez.
         </p>
         <Figura arquivo="computador-07-quadro.png" legenda="Quadro de atendimento" />
         <Dica>

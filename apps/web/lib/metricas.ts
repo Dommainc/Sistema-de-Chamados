@@ -137,6 +137,8 @@ export interface Metricas {
     vencidosAgora: number;
     abertosNoPeriodo: number;
     concluidosNoPeriodo: number;
+    /** Cancelados no período (relatório do Renato: o cancelado não aparecia no resumo). */
+    canceladosNoPeriodo: number;
     /** Horas úteis; null = sem dados no período. */
     tempoMedioIniciar: number | null;
     tempoMedioConcluir: number | null;
@@ -296,6 +298,7 @@ export function calcularMetricas(e: EntradaMetricas): Metricas {
       ).length,
       abertosNoPeriodo: criados.length,
       concluidosNoPeriodo: concluidos.length,
+      canceladosNoPeriodo: cancelados.length,
       tempoMedioIniciar: media(tempoIniciar),
       tempoMedioConcluir: media(concluidos.map(tempoConcluir)),
       noPrazo: { dentro: comPrazo.filter(dentroDoPrazo).length, comPrazo: comPrazo.length },

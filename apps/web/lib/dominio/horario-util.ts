@@ -88,3 +88,17 @@ export function horasUteisEntre(inicio: Date, fim: Date, config: ExpedienteConfi
   }
   return total / 3_600_000;
 }
+
+/**
+ * O prazo cai em dia útil, dentro do expediente? O fim do expediente vale ("até as 20h").
+ * Espelho da conferência da API (PRAZO_FORA_DO_EXPEDIENTE — relatório do Renato, 21/12/2026).
+ */
+export function prazoNoExpediente(prazo: Date, config: ExpedienteConfig): boolean {
+  return ehHorarioUtil(prazo, config) || ehHorarioUtil(new Date(prazo.getTime() - 1000), config);
+}
+
+/** "08:00" → "8h"; "08:30" → "8h30". */
+export function horaCurta(hhmm: string): string {
+  const [hora, minuto = "00"] = hhmm.split(":");
+  return `${Number(hora)}h${minuto === "00" ? "" : minuto}`;
+}

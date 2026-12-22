@@ -79,6 +79,8 @@ export interface FiltrosQuadro {
   sistema: string | null;
   /** "Prioridade" (só vale para chamados já iniciados: nos Novos ela ainda não existe — ADR 0012). */
   prioridade: PrioridadeDaTi | null;
+  /** "Status": só a coluna escolhida (null = todas) — relatório do Renato, 21/12/2026. */
+  status: ColunaQuadro | null;
   /** Busca da barra: parte do título ou do nome do solicitante; vazio = sem busca. */
   busca: string;
 }
@@ -113,6 +115,7 @@ export function filtrarChamados(
     if (filtros.sistema !== null && c.respostasForm[CHAVE_SISTEMA] !== filtros.sistema)
       return false;
     if (filtros.prioridade !== null && c.prioridade !== filtros.prioridade) return false;
+    if (filtros.status !== null && colunaDoStatus(c.status) !== filtros.status) return false;
     if (
       termo &&
       !normalizar(c.titulo).includes(termo) &&

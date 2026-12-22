@@ -1,5 +1,7 @@
 """Rotas de chamados com repositório em memória: regras, histórico, avisos e permissões."""
 
+from datetime import date
+
 import pytest
 
 from app.integracoes.storage import InfoArquivo
@@ -107,6 +109,39 @@ def test_prazo_invalido(cliente, como, prazo):
     resposta = cliente.post("/chamados/44/prazo", headers=como(RAFAEL), json={"prazo": prazo})
     assert resposta.status_code == 422
     assert codigo(resposta) == "PRAZO_INVALIDO"
+
+
+@pytest.mark.parametrize(
+    "prazo",
+    [
+        "2026-10-10T15:00:00Z",  # sábado
+        "2026-10-07T10:00:00Z",  # quarta, 7h em São Paulo (antes do expediente)
+        "2026-10-07T23:30:00Z",  # quarta, 20h30 em São Paulo (depois do expediente)
+    ],
+)
+def test_prazo_fora_do_expediente(cliente, como, estado, prazo):
+    resposta = cliente.post("/chamados/44/prazo", headers=como(RAFAEL), json={"prazo": prazo})
+    assert codigo(resposta) == "PRAZO_FORA_DO_EXPEDIENTE"
+    assert (
+        resposta.json()["erro"]["mensagem"] == "Escolha um dia útil, entre 8h e 20h, para o prazo."
+    )
+    assert estado.chamados[44].prazo_sla is None
+
+
+def test_prazo_em_feriado_e_recusado(cliente, como, estado):
+    estado.feriados.add(date(2026, 10, 12))
+    resposta = cliente.post(
+        "/chamados/44/prazo", headers=como(RAFAEL), json={"prazo": "2026-10-12T15:00:00Z"}
+    )
+    assert codigo(resposta) == "PRAZO_FORA_DO_EXPEDIENTE"
+
+
+def test_prazo_no_fim_do_expediente_vale(cliente, como):
+    # Quarta, 20h em São Paulo: "até as 20h" é aceito.
+    resposta = cliente.post(
+        "/chamados/44/prazo", headers=como(RAFAEL), json={"prazo": "2026-10-07T23:00:00Z"}
+    )
+    assert resposta.status_code == 200
 
 
 def test_prazo_so_da_ti_e_nunca_em_encerrado(cliente, como, estado):

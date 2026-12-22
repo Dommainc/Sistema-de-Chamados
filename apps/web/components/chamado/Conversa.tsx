@@ -8,6 +8,7 @@
 
 import { Check, CheckCheck, Lock } from "lucide-react";
 import type { Anexo } from "@/lib/dominio/tipos";
+import { separarLinks } from "@/lib/links";
 import { AnexoMiniatura } from "./AnexoMiniatura";
 import type { ItemConversa } from "./linhaDoTempo";
 
@@ -111,7 +112,9 @@ export function Balao({
       {/* Texto e hora: a hora fica no canto de baixo, e desce de linha se o texto ocupar tudo. */}
       <div className="flex flex-wrap items-end justify-end gap-x-3">
         {conteudo ? (
-          <p className="mr-auto min-w-0 break-words whitespace-pre-line">{conteudo}</p>
+          <p className="mr-auto min-w-0 break-words whitespace-pre-line">
+            <TextoComLinks texto={conteudo} />
+          </p>
         ) : null}
         <span
           className={`inline-flex shrink-0 items-center gap-1 text-[11px] leading-5 ${cor.hora}`}
@@ -129,6 +132,25 @@ export function Balao({
         </span>
       </div>
     </div>
+  );
+}
+
+/** Texto do balão com endereços clicáveis (abrem em outra aba). */
+function TextoComLinks({ texto }: { texto: string }) {
+  return separarLinks(texto).map((t, i) =>
+    t.tipo === "link" ? (
+      <a
+        key={i}
+        href={t.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="break-all underline underline-offset-2"
+      >
+        {t.texto}
+      </a>
+    ) : (
+      t.texto
+    ),
   );
 }
 

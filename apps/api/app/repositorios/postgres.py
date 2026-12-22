@@ -178,6 +178,19 @@ class RepositorioPostgres:
         )
         return [str(linha["id"]) for linha in linhas]
 
+    async def prazo_no_expediente(self, prazo: datetime) -> tuple[bool, str, str]:
+        await self._t.como_api()
+        # 1 s antes: o próprio fim do expediente ("até as 20h") também vale.
+        linha = await self._c.fetchrow(
+            """
+            select (app.eh_horario_util($1) or app.eh_horario_util($1 - interval '1 second')) as ok,
+                   app.config_texto('expediente_inicio', '08:00') as inicio,
+                   app.config_texto('expediente_fim', '20:00') as fim
+            """,
+            prazo,
+        )
+        return (bool(linha["ok"]), str(linha["inicio"]), str(linha["fim"]))
+
     # ------------------------------------------------------------------ gravações (central_api)
     async def inserir_chamado(
         self,

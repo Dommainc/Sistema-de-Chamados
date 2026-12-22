@@ -20,6 +20,7 @@ export const CATALOGO = {
     "Quem cancela o chamado é a TI. Se não precisa mais, avise pelo chat.",
   CHAMADO_NAO_INICIADO: "Inicie o chamado para conversar com o solicitante.",
   PRAZO_INVALIDO: "Escolha uma data e hora no futuro para o prazo.",
+  PRAZO_FORA_DO_EXPEDIENTE: "Escolha um dia útil, entre {inicio} e {fim}, para o prazo.",
   AVALIACAO_INDISPONIVEL: "Só dá para avaliar depois que o chamado for concluído.",
   AVALIACAO_JA_ENVIADA: "Você já avaliou este chamado.",
   CHAMADO_PROPRIO: "Este chamado é seu: peça para um colega da TI atender.",
@@ -42,7 +43,7 @@ export function ehCodigoErro(valor: unknown): valor is CodigoErro {
 }
 
 export type ParametrosErro = Partial<
-  Record<"campo" | "maximo" | "numero" | "de" | "para" | "ref", string>
+  Record<"campo" | "maximo" | "numero" | "de" | "para" | "ref" | "inicio" | "fim", string>
 >;
 
 export function mensagemErro(codigo: CodigoErro, parametros: ParametrosErro = {}): string {
