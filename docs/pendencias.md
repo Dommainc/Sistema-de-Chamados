@@ -31,6 +31,7 @@ Lista viva. **Toda sessão** que encontrar um problema ou resolver um item atual
 
 | Código | Data | Como foi resolvido |
 |---|---|---|
+| P-050 | 2026-12-22 | **CI "Banco" vermelho desde 2026-11-09** (etapa 2A): (1) o pgTAP 022 chamava `lives_ok`/`throws_ok` como `central_api` sem `usage` no schema `extensions` (onde fica o pgTAP) — o teste ganha o mesmo `grant` do 011; (2) salvar opções de "Qual sistema?" pelo Painel dava `permission denied for function cores_validas` (a constraint `campos_form_cores_validas` chama a função, que nunca teve GRANT) — migration 0038 dá `execute` ao `central_api`, com pgTAP 023. Validado com Supabase local: 212 testes pgTAP, 21 de integração da API e a camada real. **No dev da nuvem, rodar o `db push`** para o Painel salvar sistemas. (P-048 e P-049 estão no PR da entrega 1 do relatório do Renato.) |
 | P-002 | 2026-10-18 | Decisão do dono: sem Docker local; o banco local roda só no CI (job `banco`). |
 | P-032 | 2026-10-18 | API no ar na Vercel com Services (`vercel.json` na raiz, `/api/saude` ok) — ADR 0017. |
 | P-035 | 2026-10-18 | Provedor de e-mail desligado no Supabase da nuvem; login só com conta Microsoft (2026-10-15). |
