@@ -157,15 +157,14 @@ export function FiltrosQuadro({
         <User aria-hidden="true" className="size-4" />
         Só os meus
       </button>
-      {/* Sem filtro, fica invisível mas guarda o lugar: os filtros não pulam quando ele aparece. */}
+      {/* Sempre à vista (o dono não achava o botão quando ele só aparecia com filtro): apagado e sem
+          efeito enquanto não há filtro. */}
       <button
         type="button"
         onClick={limpar}
-        aria-hidden={!algumFiltro}
-        tabIndex={algumFiltro ? undefined : -1}
-        className={`inline-flex min-h-10 items-center justify-center gap-1 rounded-xl px-3 text-sm font-semibold text-primaria underline-offset-2 hover:underline ${
-          algumFiltro ? "" : "invisible max-sm:hidden"
-        }`}
+        disabled={!algumFiltro}
+        title={algumFiltro ? "Tirar todos os filtros" : "Nenhum filtro escolhido"}
+        className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl px-3 text-sm font-semibold text-primaria underline-offset-2 enabled:hover:underline disabled:cursor-default disabled:text-texto-suave disabled:opacity-60"
       >
         <X aria-hidden="true" className="size-4" />
         Limpar filtros

@@ -193,10 +193,12 @@ describe("QuadroAtendimento", () => {
     expect(navegacao.replace).toHaveBeenCalledWith("/atendimento");
   });
 
-  it("sem filtro, não mostra Limpar filtros; Quadro | Lista fica junto dos filtros", async () => {
+  it("sem filtro, Limpar filtros aparece desativado; Quadro | Lista fica junto dos filtros", async () => {
     renderizar();
     await carregado();
-    expect(screen.queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
+    for (const botao of screen.getAllByRole("button", { name: "Limpar filtros" })) {
+      expect(botao).toBeDisabled();
+    }
     expect(screen.getByRole("tab", { name: "Lista" })).toHaveAttribute(
       "href",
       "/atendimento?visao=lista",
