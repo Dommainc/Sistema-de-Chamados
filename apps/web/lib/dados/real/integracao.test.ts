@@ -94,9 +94,19 @@ describe.runIf(ligado)("camada real contra o Supabase local e a API", () => {
       anexos: [],
     });
     expect((await rafael.fonte.definirPrioridade(id, "alta")).prioridade).toBe("alta");
-    // Prazo no expediente: próximo dia de semana, 12h em São Paulo (15h UTC).
+    // Prazo no expediente: próximo dia útil (sem fim de semana nem feriado do Painel — em 23/12 pula o
+    // Natal), 12h em São Paulo (15h UTC).
+    const feriados = new Set(
+      (await rafael.fonte.obterConfiguracoes()).feriados.filter((f) => f.ativo).map((f) => f.data),
+    );
     const dia = new Date(Date.now() + 2 * 86_400_000);
-    while (dia.getUTCDay() === 0 || dia.getUTCDay() === 6) dia.setUTCDate(dia.getUTCDate() + 1);
+    while (
+      dia.getUTCDay() === 0 ||
+      dia.getUTCDay() === 6 ||
+      feriados.has(dia.toISOString().slice(0, 10))
+    ) {
+      dia.setUTCDate(dia.getUTCDate() + 1);
+    }
     dia.setUTCHours(15, 0, 0, 0);
     const prazo = dia.toISOString();
     expect((await rafael.fonte.definirPrazo(id, prazo)).prazoSla).not.toBeNull();
