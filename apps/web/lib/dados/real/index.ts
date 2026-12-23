@@ -13,6 +13,7 @@ import type {
   FonteDeDados,
   NovaMensagem,
   OpcaoSistema,
+  TemposDeAtendimento,
   UsuarioSessao,
 } from "@/lib/dados/tipos";
 import { ENCERRADOS_POR_PAGINA } from "@/lib/dados/tipos";
@@ -20,6 +21,7 @@ import type { AcaoChamado, DadosAcao } from "@/lib/dominio/estados";
 import type { Chamado, Mensagem, PrioridadeDaTi } from "@/lib/dominio/tipos";
 import { ErroApp } from "@/lib/erros/catalogo";
 import { CHAVE_SISTEMA } from "@/lib/sistemas";
+import { periodosEmAtendimento, type Transicao } from "@/lib/tempoAtendimento";
 import { clienteNavegador } from "@/lib/supabase/navegador";
 import { chamarApi, type OpcoesApi } from "./api";
 import { metodosConfiguracoes } from "./configuracoes";
@@ -83,6 +85,24 @@ export function criarFonteReal(
   async function token(): Promise<string | null> {
     const { data } = await supabase.auth.getSession();
     return data.session?.access_token ?? null;
+  }
+
+  /** Expediente e feriados ativos do Painel (horas úteis do Dashboard e do timer). */
+  async function lerExpediente(): Promise<TemposDeAtendimento["expediente"]> {
+    const [configuracoes, feriados] = await Promise.all([
+      supabase
+        .from("configuracoes")
+        .select("chave, valor")
+        .in("chave", ["expediente_inicio", "expediente_fim"])
+        .returns<{ chave: string; valor: unknown }[]>(),
+      supabase.from("feriados").select("data").eq("ativo", true).returns<{ data: string }[]>(),
+    ]);
+    const config = new Map(ler(configuracoes).map((c) => [c.chave, String(c.valor)]));
+    return {
+      inicio: config.get("expediente_inicio") ?? "08:00",
+      fim: config.get("expediente_fim") ?? "20:00",
+      feriados: ler(feriados).map((f) => f.data),
+    };
   }
 
   /** Chama a API com o token; sessão vencida leva de volta ao login com o aviso. */
@@ -255,6 +275,39 @@ export function criarFonteReal(
       return linhas.map(chamadoDaLinha);
     },
 
+    async listarTemposDeAtendimento(chamadoIds): Promise<TemposDeAtendimento> {
+      if (usuario.papel !== "ti") throw new ErroApp("SEM_PERMISSAO");
+      const [historico, expediente] = await Promise.all([
+        chamadoIds.length
+          ? supabase
+              .from("historico")
+              .select("chamado_id, de, para, criado_em")
+              .in("chamado_id", chamadoIds)
+              .not("para", "is", null)
+              .order("criado_em")
+              .returns<Pick<LinhaHistorico, "chamado_id" | "de" | "para" | "criado_em">[]>()
+          : Promise.resolve({
+              data: [] as Pick<LinhaHistorico, "chamado_id" | "de" | "para" | "criado_em">[],
+              error: null,
+            }),
+        lerExpediente(),
+      ]);
+      const porChamado = new Map<number, Transicao[]>();
+      for (const h of ler(historico)) {
+        const id = Number(h.chamado_id);
+        porChamado.set(id, [
+          ...(porChamado.get(id) ?? []),
+          { de: h.de, para: h.para, criadoEm: h.criado_em },
+        ]);
+      }
+      return {
+        periodos: Object.fromEntries(
+          chamadoIds.map((id) => [id, periodosEmAtendimento(porChamado.get(id) ?? [])]),
+        ),
+        expediente,
+      };
+    },
+
     async listarDadosMetricas(inicio, fim): Promise<DadosMetricas> {
       if (usuario.papel !== "ti") throw new ErroApp("SEM_PERMISSAO");
       const chamados = ler(
@@ -268,7 +321,7 @@ export function criarFonteReal(
           .returns<LinhaChamado[]>(),
       ).map(chamadoDaLinha);
       const ids = chamados.map((c) => c.id);
-      const [historico, avaliacoes, configuracoes, feriados] = await Promise.all([
+      const [historico, avaliacoes, expediente] = await Promise.all([
         ids.length
           ? supabase
               .from("historico")
@@ -284,23 +337,13 @@ export function criarFonteReal(
               .in("chamado_id", ids)
               .returns<LinhaAvaliacao[]>()
           : Promise.resolve({ data: [] as LinhaAvaliacao[], error: null }),
-        supabase
-          .from("configuracoes")
-          .select("chave, valor")
-          .in("chave", ["expediente_inicio", "expediente_fim"])
-          .returns<{ chave: string; valor: unknown }[]>(),
-        supabase.from("feriados").select("data").eq("ativo", true).returns<{ data: string }[]>(),
+        lerExpediente(),
       ]);
-      const config = new Map(ler(configuracoes).map((c) => [c.chave, String(c.valor)]));
       return {
         chamados,
         historico: ler(historico).map(eventoDaLinha),
         avaliacoes: ler(avaliacoes).map(avaliacaoDaLinha),
-        expediente: {
-          inicio: config.get("expediente_inicio") ?? "08:00",
-          fim: config.get("expediente_fim") ?? "20:00",
-          feriados: ler(feriados).map((f) => f.data),
-        },
+        expediente,
       };
     },
 

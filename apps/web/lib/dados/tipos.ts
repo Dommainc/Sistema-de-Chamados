@@ -2,6 +2,7 @@
 // a implementação "simulada" (agora) e a "real" (Supabase + API, depois da 1A-2) a cumprem.
 // Erros: toda falha é um ErroApp do catálogo (lib/erros/catalogo.ts).
 
+import type { PeriodoAtendimento } from "@/lib/tempoAtendimento";
 import type { ModoFonteDados } from "@/lib/dados/config";
 import type { AcaoChamado, DadosAcao } from "@/lib/dominio/estados";
 import type { Tema } from "@/lib/tema";
@@ -30,6 +31,15 @@ export interface DadosMetricas {
   historico: EventoHistorico[];
   /** Avaliações desses chamados (ADR 0015). */
   avaliacoes: Avaliacao[];
+  expediente: { inicio: string; fim: string; feriados: string[] };
+}
+
+/**
+ * Timer dos chamados (relatório do Renato): períodos em "Em atendimento" de cada chamado pedido e o expediente
+ * (para contar em horas úteis). O cálculo fica em lib/tempoAtendimento.ts.
+ */
+export interface TemposDeAtendimento {
+  periodos: Record<number, PeriodoAtendimento[]>;
   expediente: { inicio: string; fim: string; feriados: string[] };
 }
 
@@ -225,6 +235,8 @@ export interface FonteDeDados {
   listarCamposForm(categoriaId: number): Promise<CampoForm[]>;
   /** Opções do campo "Qual sistema?" com as cores (campos_form.cores), na ordem do formulário. */
   listarSistemas(): Promise<OpcaoSistema[]>;
+  /** Timer dos chamados: períodos em atendimento + expediente. Só TI. */
+  listarTemposDeAtendimento(chamadoIds: number[]): Promise<TemposDeAtendimento>;
   /**
    * Dashboard (só TI — RLS): chamados abertos agora + os que foram abertos, concluídos ou cancelados
    * entre `inicio` (inclusive) e `fim` (exclusivo), com o histórico deles. Solicitante: SEM_PERMISSAO.

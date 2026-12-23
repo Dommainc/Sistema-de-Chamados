@@ -11,6 +11,7 @@ import { situacaoPrazo, textoPrazoCartao } from "@/lib/prazo";
 import { SEM_SISTEMA } from "@/lib/sistemas";
 import { COR_PRIORIDADE } from "./cores";
 import { encerradoEm, type ColunaQuadro } from "./quadro";
+import { TimerAtendimento, type DadosTimer } from "./TimerAtendimento";
 
 export interface DadosCartao {
   chamado: Chamado;
@@ -23,6 +24,8 @@ export interface DadosCartao {
   transferidoPor: PerfilPublico | undefined;
   /** Resposta de "Qual sistema?" (null = categoria sem sistema). Sem cor no cartão (ata, item 07). */
   sistema: (OpcaoSistema & { modulo?: string | null }) | null;
+  /** Timer do chamado (tempo em atendimento, horas úteis — relatório do Renato); ausente = não mostra. */
+  timer?: DadosTimer;
 }
 
 /** O que o useDraggable (ColunaQuadro) entrega ao cartão para ele poder ser arrastado. */
@@ -75,8 +78,9 @@ export function tempoDoChamado(
 }
 
 function Rodape({ dados, agora, euId }: { dados: DadosCartao; agora: Date; euId: string }) {
-  const { chamado: c, coluna, responsavel, naoLidas } = dados;
+  const { chamado: c, coluna, responsavel, naoLidas, timer } = dados;
   const tempo = tempoDoChamado(coluna, c, agora);
+  const comTimer = timer && (coluna === "em_atendimento" || coluna === "aguardando");
   const quando = (
     <span className={tempo.atrasado ? "font-bold text-texto" : ""}>{tempo.texto}</span>
   );
@@ -87,6 +91,7 @@ function Rodape({ dados, agora, euId }: { dados: DadosCartao; agora: Date; euId:
         <span>{quando}</span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
+        {comTimer ? <TimerAtendimento dados={timer} /> : null}
         {naoLidas > 0 ? (
           <span
             title={`${naoLidas} mensagem(ns) nova(s)`}

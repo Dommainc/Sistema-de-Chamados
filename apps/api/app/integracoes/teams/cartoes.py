@@ -183,7 +183,32 @@ def montar_aviso(d: DadosAviso) -> Aviso:
             botao="Responder",
         )
 
+    # Avisos de prazo para o técnico responsável (migration 0040 — relatório do Renato).
+    if d.tipo in ("prazo_proximo", "prazo_vencido"):
+        prazo = _prazo_do_aviso(d)
+        quando = f" ({_quando(prazo)})" if prazo else ""
+        if d.tipo == "prazo_proximo":
+            return Aviso(
+                f"O prazo do chamado {n} vence em menos de 2 horas úteis{quando}.",
+                detalhe="Se precisar de mais tempo, altere o prazo e diga o motivo ao solicitante.",
+            )
+        return Aviso(
+            f"O prazo do chamado {n} venceu{quando}.",
+            detalhe="Conclua o chamado ou altere o prazo, explicando o motivo ao solicitante.",
+        )
+
     return Aviso(f"Novidade no chamado {n}.")
+
+
+def _prazo_do_aviso(d: DadosAviso) -> datetime | None:
+    """O prazo que gerou o aviso (payload); sem ele, o prazo atual do chamado."""
+    valor = d.payload.get("prazo")
+    if isinstance(valor, str):
+        try:
+            return datetime.fromisoformat(valor)
+        except ValueError:
+            return d.prazo
+    return d.prazo
 
 
 def cartao(d: DadosAviso, link: str) -> dict[str, Any]:

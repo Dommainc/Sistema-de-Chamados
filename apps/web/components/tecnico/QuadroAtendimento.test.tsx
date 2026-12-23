@@ -174,6 +174,15 @@ describe("QuadroAtendimento", () => {
     );
   });
 
+  it("cartão em atendimento mostra o timer; Novos não (relatório do Renato)", async () => {
+    renderizar();
+    await carregado();
+    expect(
+      await within(cartao(38)).findByText(/^Tempo em atendimento: .+ \(horas úteis/),
+    ).toBeInTheDocument();
+    expect(within(cartao(42)).queryByText(/Tempo em atendimento/)).not.toBeInTheDocument();
+  });
+
   it("filtro por status e Limpar filtros (relatório do Renato)", async () => {
     renderizar({ ...TODOS, status: "novos", sistema: "Construmanager" });
     await carregado();

@@ -66,6 +66,16 @@ def dados(tipo: str, **extra) -> DadosAviso:
             {"payload": {"para": "concluido", "motivo": "sem_resposta_48h_uteis"}},
             "foi concluído automaticamente",
         ),
+        (
+            "prazo_proximo",
+            {"para_solicitante": False, "payload": {"prazo": "2026-10-06T14:30:00+00:00"}},
+            "O prazo do chamado #42 vence em menos de 2 horas úteis (06/10 às 11:30)",
+        ),
+        (
+            "prazo_vencido",
+            {"para_solicitante": False, "prazo": datetime(2026, 10, 6, 14, 30, tzinfo=UTC)},
+            "O prazo do chamado #42 venceu (06/10 às 11:30)",
+        ),
         ("tipo_novo", {}, "Novidade no chamado #42"),
     ],
 )

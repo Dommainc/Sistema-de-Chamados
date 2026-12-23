@@ -24,6 +24,8 @@ import { linkChatTeams } from "@/lib/teams";
 import { COR_PRIORIDADE } from "../cores";
 import type { AcaoDeBotao } from "../useAcaoChamado";
 import type { AcaoComModal } from "./ModalAcao";
+import { TimerAtendimento, type DadosTimer } from "@/components/tecnico/TimerAtendimento";
+import { linkEmailDoChamado } from "@/lib/email";
 
 const COM_MODAL: readonly AcaoDeBotao[] = ["concluir", "transferir", "cancelar"];
 
@@ -170,6 +172,7 @@ export function CabecalhoChamado({
   categoria,
   solicitante,
   responsavel,
+  timer,
   usuario,
   agora,
   aoExecutar,
@@ -181,6 +184,8 @@ export function CabecalhoChamado({
   categoria: Categoria | null;
   solicitante: Perfil | undefined;
   responsavel: PerfilPublico | null;
+  /** Timer do chamado (tempo em atendimento — relatório do Renato); ausente enquanto carrega. */
+  timer?: DadosTimer;
   usuario: UsuarioSessao;
   agora: Date;
   aoExecutar: (acao: AcaoDeBotao) => void;
@@ -241,6 +246,7 @@ export function CabecalhoChamado({
                 {prazoCurto.slice(1)}
               </span>
             )}
+            {timer ? <TimerAtendimento dados={timer} variante="cabecalho" /> : null}
           </div>
           {chamado.continuacaoDe ? (
             <Link
@@ -287,8 +293,20 @@ export function CabecalhoChamado({
                 >
                   <MessageCircle aria-hidden="true" className="size-3.5 shrink-0" /> Falar no Teams
                 </a>
+                {/* E-mail já com assunto e resumo do chamado (relatório do Renato); CC a TI preenche. */}
                 <a
                   href={`mailto:${solicitante.email}`}
+                  title="Escrever e-mail com o resumo do chamado"
+                  onClick={(e) => {
+                    e.currentTarget.href = linkEmailDoChamado({
+                      chamado,
+                      solicitante,
+                      responsavelNome: responsavel?.nome ?? null,
+                      categoria: caminhoCategoria,
+                      autorNome: usuario.nome,
+                      origem: window.location.origin,
+                    });
+                  }}
                   className="inline-flex min-w-0 items-center gap-1 truncate text-primaria underline"
                 >
                   <Mail aria-hidden="true" className="size-3.5 shrink-0" /> {solicitante.email}
