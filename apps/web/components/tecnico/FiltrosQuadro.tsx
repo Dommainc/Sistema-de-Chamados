@@ -44,7 +44,7 @@ function Filtro({
     <select
       aria-label={`Filtrar por ${rotulo.toLocaleLowerCase("pt-BR")}`}
       // Largura fixa: o filtro não muda de tamanho com o nome escolhido (relatório do Renato).
-      className={`w-full truncate sm:w-44 ${BOTAO} ${ativo ? "border-texto" : "border-borda"}`}
+      className={`w-full truncate sm:w-36 2xl:w-44 ${BOTAO} ${ativo ? "border-texto" : "border-borda"}`}
       value={valor}
       onChange={(e) => aoMudar(e.target.value || null)}
     >
