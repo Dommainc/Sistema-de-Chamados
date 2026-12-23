@@ -167,8 +167,8 @@ Todas conferem `app.eh_ti()` (solicitante → `SEM_PERMISSAO`), gravam como `cen
 | Rota | Corpo | O que faz |
 |---|---|---|
 | `PATCH /configuracoes/campos/{id}/opcoes` | `{opcoes: [{nome, cor?, antigo?}]}` | Lista inteira de uma pergunta de seleção, na ordem nova. `antigo` = nome anterior (renomear). Renomear Sienge/CVCRM leva o `mostrar_se` do módulo junto. Erros: `NOME_DUPLICADO`, `OPCOES_VAZIAS`, `OPCAO_COM_PERGUNTAS`, `TEXTO_LONGO_DEMAIS`, `CAMPO_OBRIGATORIO` (cor fora da paleta) |
-| `POST /configuracoes/assuntos` | `{nome, nome_curto, descricao, icone}` | Assunto novo (já com a pergunta de descrição). `NOME_DUPLICADO` |
-| `PATCH /configuracoes/assuntos/{id}` | `{nome?, nome_curto?, descricao?, icone?, ativo?}` | Editar, desativar ou reativar |
+| `POST /configuracoes/assuntos` | `{nome, nome_curto, descricao, icone, exemplo_assunto?}` | Assunto novo (já com a pergunta de descrição). `NOME_DUPLICADO` |
+| `PATCH /configuracoes/assuntos/{id}` | `{nome?, nome_curto?, descricao?, icone?, exemplo_assunto?, ativo?}` | Editar, desativar ou reativar. `exemplo_assunto` (até 100; o "Ex.:", aspas e ponto final saem; vazio = sem exemplo — migration 0039) |
 | `POST /configuracoes/assuntos/ordem` | `{ids: [...]}` | Ordem da tela inicial (10, 20, 30...) |
 | `POST /configuracoes/respostas-prontas` | `{titulo, texto}` | Resposta nova. `NOME_DUPLICADO` (título) |
 | `PATCH /configuracoes/respostas-prontas/{id}` | `{titulo?, texto?, ativo?}` | Editar, desativar ou reativar |

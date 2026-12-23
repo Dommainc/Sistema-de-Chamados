@@ -24,7 +24,7 @@ import {
 import { OUTROS_PERFIS_EXEMPLO, USUARIOS_SIMULADOS } from "./usuarios";
 
 // Mude a versão quando o formato ou os dados de exemplo mudarem: o navegador recomeça do zero.
-const VERSAO = 15; // 13: avaliações · 14: novos sem prazo (ADR 0012) · 15: configurações (ADR 0022)
+const VERSAO = 16; // 13: avaliações · 14: novos sem prazo (ADR 0012) · 15: configurações (ADR 0022) · 16: exemplo do assunto e listas do relatório do Renato
 const CHAVE = `central-chamados:simulado:v${VERSAO}`;
 const CANAL = "central-chamados:simulado";
 

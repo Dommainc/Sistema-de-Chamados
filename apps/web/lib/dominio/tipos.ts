@@ -76,6 +76,8 @@ export interface Categoria {
   /** Ícone lucide em kebab-case (ex.: "key-round"). */
   icone: string;
   descricao: string;
+  /** Exemplo abaixo do campo "Assunto" ao abrir chamado, sem o "Ex.:" (migration 0039); "" = sem exemplo. */
+  exemploAssunto: string;
   slaHoras: number;
   ordem: number;
 }

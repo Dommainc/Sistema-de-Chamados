@@ -41,13 +41,33 @@ describe("dados de exemplo", () => {
       ["item", "O que é?"],
       ["local", "Onde fica?"],
     ]);
+    // Relatório do Renato (2026-12-22): 6 itens novos.
     expect(campos[0].opcoes).toEqual([
       "Notebook",
+      "Carregador de notebook",
+      "Mouse",
+      "Monitor / Tela",
       "Impressora / Scanner",
       "Celular Corporativo",
       "Internet",
+      "Roteador",
+      "Firewall",
       "Câmeras",
+      "Ponto eletrônico",
     ]);
+  });
+
+  it("Qual sistema? sem Microsoft, Paytrack, Hinc e Quickin; cada assunto com o seu exemplo", () => {
+    const sistema = CAMPOS_FORM.find((c) => c.chave === "sistema")!;
+    expect(sistema.opcoes).toHaveLength(18);
+    for (const saiu of ["Microsoft", "Paytrack", "Hinc", "Quickin"]) {
+      expect(sistema.opcoes).not.toContain(saiu);
+    }
+    expect(Object.keys(sistema.cores).sort()).toEqual([...sistema.opcoes].sort());
+    expect(CATEGORIAS.find((c) => c.nome.startsWith("Solicitações"))?.exemploAssunto).toBe(
+      "Liberar acesso ao módulo Financeiro do Sienge",
+    );
+    expect(CATEGORIAS.every((c) => c.exemploAssunto)).toBe(true);
   });
 
   it("sistemas vêm com a cor do campo (campos_form.cores), todos com cor da paleta", async () => {

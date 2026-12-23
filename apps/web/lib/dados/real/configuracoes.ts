@@ -78,7 +78,9 @@ export function metodosConfiguracoes(
       const [assuntos, campos, respostas, feriados, expediente, alteracoes] = await Promise.all([
         supabase
           .from("categorias")
-          .select("id, nome, nome_curto, icone, descricao, sla_horas, ordem, ativo")
+          .select(
+            "id, nome, nome_curto, icone, descricao, exemplo_assunto, sla_horas, ordem, ativo",
+          )
           .order("ordem")
           .returns<(LinhaCategoria & { ativo: boolean })[]>(),
         supabase
@@ -152,6 +154,7 @@ export function metodosConfiguracoes(
         nome_curto: d.nomeCurto,
         descricao: d.descricao,
         icone: d.icone,
+        exemplo_assunto: d.exemploAssunto,
       }),
 
     editarAssunto: (id, d) =>
@@ -160,6 +163,7 @@ export function metodosConfiguracoes(
         nome_curto: d.nomeCurto,
         descricao: d.descricao,
         icone: d.icone,
+        exemplo_assunto: d.exemploAssunto,
         ativo: d.ativo,
       }),
 

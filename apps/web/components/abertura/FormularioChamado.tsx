@@ -217,7 +217,8 @@ function FormularioCarregado({
             rotulo={ROTULO_TITULO}
             required
             maxLength={TITULO_MAX}
-            ajuda={'Ex.: "Impressora do 3º andar não imprime".'}
+            // Exemplo do próprio assunto (Painel → Assuntos — relatório do Renato); vazio = sem exemplo.
+            ajuda={categoria.exemploAssunto ? `Ex.: "${categoria.exemploAssunto}".` : undefined}
             value={rascunho.titulo}
             erro={erros[CHAVE_TITULO]}
             onChange={(e) => mudar({ ...rascunho, titulo: e.target.value }, CHAVE_TITULO)}

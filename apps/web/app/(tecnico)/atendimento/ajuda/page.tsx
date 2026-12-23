@@ -185,9 +185,9 @@ export default function PaginaAjudaTi() {
             salvar aparece <strong>O que vai mudar</strong>.
           </li>
           <li>
-            <strong>Assuntos:</strong> os cartões da tela inicial (nome, descrição, ícone e ordem).
-            Desativar tira o assunto da tela inicial; um assunto novo já vem com a pergunta de
-            descrição.
+            <strong>Assuntos:</strong> os cartões da tela inicial (nome, descrição, ícone e ordem) e
+            o exemplo que aparece embaixo do campo &quot;Assunto&quot; ao abrir o chamado. Desativar
+            tira o assunto da tela inicial; um assunto novo já vem com a pergunta de descrição.
           </li>
           <li>
             <strong>Respostas prontas:</strong> os textos do botão do chat ({"{nome}"} vira o

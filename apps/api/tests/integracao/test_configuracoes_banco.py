@@ -152,3 +152,19 @@ def test_feriado_e_expediente(cliente, ti):
         cliente.patch(
             "/configuracoes/expediente", headers=ti, json={"inicio": "08:00", "fim": "20:00"}
         )
+
+
+def test_exemplo_do_assunto_editado_pelo_painel(cliente, ti):
+    """Migration 0039: exemplo do campo "Assunto" por assunto; o "Ex.:" e as aspas saem."""
+    assunto = ler("categorias", "nome=eq.Infraestrutura&select=id,exemplo_assunto", ti)[0]
+    original = assunto["exemplo_assunto"]
+    url = f"/configuracoes/assuntos/{assunto['id']}"
+    try:
+        resposta = cliente.patch(
+            url, headers=ti, json={"exemplo_assunto": 'Ex.: "Monitor não liga"'}
+        )
+        assert resposta.status_code == 200, resposta.text
+        lido = ler("categorias", f"id=eq.{assunto['id']}&select=exemplo_assunto", ti)[0]
+        assert lido["exemplo_assunto"] == "Monitor não liga"
+    finally:
+        cliente.patch(url, headers=ti, json={"exemplo_assunto": original or ""})
