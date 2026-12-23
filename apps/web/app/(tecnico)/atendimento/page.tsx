@@ -8,6 +8,7 @@ import {
   lerPrioridade,
   lerSistema,
   lerSoMeus,
+  lerStatus,
   lerVisao,
 } from "@/components/tecnico/parametros";
 
@@ -31,6 +32,7 @@ export default async function PaginaAtendimento({ searchParams }: PageProps<"/at
         categoriaId: lerCategoria(primeiro(parametros.categoria)),
         sistema: lerSistema(primeiro(parametros.sistema)),
         prioridade: lerPrioridade(primeiro(parametros.prioridade)),
+        status: lerStatus(primeiro(parametros.status)),
         busca: primeiro(parametros.busca) ?? "",
       }}
     />

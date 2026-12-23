@@ -192,7 +192,13 @@ describe("AtendimentoChamado", () => {
     await within(prazo).findByRole("button", { name: "Definir prazo" });
     fireEvent.click(within(prazo).getByRole("button", { name: "Definir prazo" }));
     const modal = await screen.findByRole("dialog", { name: "Definir prazo", hidden: true });
-    fireEvent.click(within(modal).getByRole("button", { name: "Amanhã 18h", hidden: true }));
+    // Próximo dia útil: "Amanhã 18h" ou, na sexta e no sábado, "Segunda 18h".
+    fireEvent.click(
+      await within(modal).findByRole("button", {
+        name: /^(Amanhã|Segunda|Terça|Quarta|Quinta|Sexta) 18h$/,
+        hidden: true,
+      }),
+    );
     expect(within(modal).queryByRole("textbox", { hidden: true })).not.toBeInTheDocument(); // sem motivo
     fireEvent.click(within(modal).getByRole("button", { name: "Definir prazo", hidden: true }));
     await waitFor(() => expect(chamado(34).prazoSla).not.toBeNull());

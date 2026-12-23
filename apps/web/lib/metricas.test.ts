@@ -188,6 +188,7 @@ describe("calcularMetricas — resumo", () => {
       vencidosAgora: 1, // #3
       abertosNoPeriodo: 4, // #1–#4 (o #5 é de setembro)
       concluidosNoPeriodo: 2,
+      canceladosNoPeriodo: 1, // #4
     });
   });
 

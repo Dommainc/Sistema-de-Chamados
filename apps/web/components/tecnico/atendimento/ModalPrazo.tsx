@@ -7,11 +7,22 @@ import { Botao } from "@/components/ui/Botao";
 import { Campo } from "@/components/ui/Campo";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
-import { useDados } from "@/lib/dados/provedor";
+import { useConsulta, useDados } from "@/lib/dados/provedor";
+import type { FonteDeDados } from "@/lib/dados/tipos";
+import { horaCurta, prazoNoExpediente, type ExpedienteConfig } from "@/lib/dominio/horario-util";
 import type { Chamado } from "@/lib/dominio/tipos";
 import { ErroApp, mensagemErro } from "@/lib/erros/catalogo";
 import { formatarNumeroChamado, formatarPrevisao } from "@/lib/formato";
 import { atalhosPrazo, doCampoDataHora, paraCampoDataHora } from "@/lib/prazo";
+
+/** Expediente e feriados ativos do Painel: atalhos e conferência só em dia útil, no horário da TI. */
+async function consultarExpediente(fonte: FonteDeDados): Promise<ExpedienteConfig> {
+  const { expediente, feriados } = await fonte.obterConfiguracoes();
+  return {
+    ...expediente,
+    feriados: new Set(feriados.filter((f) => f.ativo).map((f) => f.data)),
+  };
+}
 
 /**
  * "Definir prazo" / "Alterar prazo" (docs/adr/0009): data e hora em que a TI prevê concluir.
@@ -35,7 +46,18 @@ export function ModalPrazo({
   const [motivo, setMotivo] = useState("");
   const [erros, setErros] = useState<{ prazo?: string; motivo?: string }>({});
   const [enviando, setEnviando] = useState(false);
-  const atalhos = atalhosPrazo();
+  // Sem a configuração (ainda carregando ou falhou), a API confere do mesmo jeito.
+  const { dados: expediente } = useConsulta(consultarExpediente);
+  const atalhos = atalhosPrazo(new Date(), expediente?.feriados).filter(
+    (a) => !expediente || prazoNoExpediente(new Date(a.iso), expediente),
+  );
+  const foraDoExpediente = (iso: string) =>
+    expediente && !prazoNoExpediente(new Date(iso), expediente)
+      ? mensagemErro("PRAZO_FORA_DO_EXPEDIENTE", {
+          inicio: horaCurta(expediente.inicio),
+          fim: horaCurta(expediente.fim),
+        })
+      : null;
 
   function fechar() {
     setValor(chamado.prazoSla ? paraCampoDataHora(chamado.prazoSla) : "");
@@ -51,6 +73,11 @@ export function ModalPrazo({
       setErros({ prazo: mensagemErro("CAMPO_OBRIGATORIO", { campo: "Data e hora" }) });
       return;
     }
+    const fora = foraDoExpediente(prazo);
+    if (fora) {
+      setErros({ prazo: fora });
+      return;
+    }
     setEnviando(true);
     setErros({});
     try {
@@ -62,7 +89,11 @@ export function ModalPrazo({
       setMotivo("");
       aoFechar();
     } catch (e) {
-      if (e instanceof ErroApp && e.codigo === "PRAZO_INVALIDO") setErros({ prazo: e.message });
+      if (
+        e instanceof ErroApp &&
+        (e.codigo === "PRAZO_INVALIDO" || e.codigo === "PRAZO_FORA_DO_EXPEDIENTE")
+      )
+        setErros({ prazo: e.message });
       else if (e instanceof ErroApp && e.codigo === "MOTIVO_OBRIGATORIO")
         setErros({ motivo: e.message });
       else {
@@ -111,6 +142,11 @@ export function ModalPrazo({
           type="datetime-local"
           required
           value={valor}
+          ajuda={
+            expediente
+              ? `Só dias úteis, das ${horaCurta(expediente.inicio)} às ${horaCurta(expediente.fim)}.`
+              : "Só dias úteis, dentro do horário da TI."
+          }
           erro={erros.prazo}
           onChange={(e) => setValor(e.target.value)}
         />

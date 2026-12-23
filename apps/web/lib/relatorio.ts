@@ -160,6 +160,7 @@ export function linhasResumo(m: Metricas, periodo: string): [string, string | nu
     ["Vencidos agora", r.vencidosAgora],
     ["Abertos no período", r.abertosNoPeriodo],
     ["Concluídos no período", r.concluidosNoPeriodo],
+    ["Cancelados no período", r.canceladosNoPeriodo],
     ["Tempo médio até iniciar (horas úteis)", formatarHorasUteis(r.tempoMedioIniciar)],
     ["Tempo médio até concluir (horas úteis)", formatarHorasUteis(r.tempoMedioConcluir)],
     [
