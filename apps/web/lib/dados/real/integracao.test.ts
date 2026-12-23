@@ -94,7 +94,11 @@ describe.runIf(ligado)("camada real contra o Supabase local e a API", () => {
       anexos: [],
     });
     expect((await rafael.fonte.definirPrioridade(id, "alta")).prioridade).toBe("alta");
-    const prazo = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    // Prazo no expediente: próximo dia de semana, 12h em São Paulo (15h UTC).
+    const dia = new Date(Date.now() + 2 * 86_400_000);
+    while (dia.getUTCDay() === 0 || dia.getUTCDay() === 6) dia.setUTCDate(dia.getUTCDate() + 1);
+    dia.setUTCHours(15, 0, 0, 0);
+    const prazo = dia.toISOString();
     expect((await rafael.fonte.definirPrazo(id, prazo)).prazoSla).not.toBeNull();
 
     // --- Ana: mensagem nova, sem a nota interna; o print está lá e abre

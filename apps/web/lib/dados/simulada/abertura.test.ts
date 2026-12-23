@@ -140,6 +140,13 @@ describe("criarChamado", () => {
 
 describe("definirPrazo (ADR 0009)", () => {
   const daqui = (horas: number) => new Date(Date.now() + horas * 3_600_000).toISOString();
+  /** Dia de semana daqui a pelo menos `dias`, 12h em São Paulo (15h UTC): dentro do expediente. */
+  const diaUtil = (dias: number) => {
+    const d = new Date(Date.now() + dias * 86_400_000);
+    while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() + 1);
+    d.setUTCHours(15, 0, 0, 0);
+    return d.toISOString();
+  };
 
   /** Abre um chamado e a TI inicia (prazo só depois de iniciar — ADR 0012). */
   async function novoChamado() {
@@ -159,12 +166,12 @@ describe("definirPrazo (ADR 0009)", () => {
   it("TI define; alterar exige motivo; o solicitante é avisado e vê no histórico", async () => {
     const id = await novoChamado();
     const ti = criarFonteSimulada(RAFAEL.id);
-    const definido = await ti.definirPrazo(id, daqui(24));
+    const definido = await ti.definirPrazo(id, diaUtil(1));
     expect(new Date(definido.prazoSla ?? 0).getTime()).toBeGreaterThan(Date.now());
-    await expect(ti.definirPrazo(id, daqui(48))).rejects.toMatchObject({
+    await expect(ti.definirPrazo(id, diaUtil(8))).rejects.toMatchObject({
       codigo: "MOTIVO_OBRIGATORIO",
     });
-    await ti.definirPrazo(id, daqui(48), "Aguardando a peça");
+    await ti.definirPrazo(id, diaUtil(8), "Aguardando a peça");
 
     const historico = await criarFonteSimulada(ANA.id).listarHistorico(id);
     const prazos = historico.filter((h) => h.acao === "prazo_definido");
@@ -175,6 +182,24 @@ describe("definirPrazo (ADR 0009)", () => {
       (n) => n.chamadoId === id && n.tipo === "prazo_definido",
     );
     expect(avisos.map((n) => n.destinatarioId)).toEqual([ANA.id, ANA.id]);
+  });
+
+  it("prazo em fim de semana ou fora do expediente é recusado; o fim do expediente vale", async () => {
+    const id = await novoChamado();
+    const ti = criarFonteSimulada(RAFAEL.id);
+    const sabado = new Date(diaUtil(1));
+    while (sabado.getUTCDay() !== 6) sabado.setUTCDate(sabado.getUTCDate() + 1);
+    await expect(ti.definirPrazo(id, sabado.toISOString())).rejects.toMatchObject({
+      codigo: "PRAZO_FORA_DO_EXPEDIENTE",
+      message: "Escolha um dia útil, entre 8h e 20h, para o prazo.",
+    });
+    const noite = new Date(diaUtil(1));
+    noite.setUTCHours(23, 30); // 20h30 em São Paulo
+    await expect(ti.definirPrazo(id, noite.toISOString())).rejects.toMatchObject({
+      codigo: "PRAZO_FORA_DO_EXPEDIENTE",
+    });
+    noite.setUTCHours(23, 0); // 20h em São Paulo: "até as 20h" vale
+    expect((await ti.definirPrazo(id, noite.toISOString())).prazoSla).not.toBeNull();
   });
 
   it("prazo no passado ou depois de 1 ano é recusado; solicitante não define", async () => {

@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 describe("catálogo de erros", () => {
-  it("tem os 14 códigos do escopo + prazo, não iniciado, avaliação, anexos demais, chamado próprio, texto longo demais e os 5 das Configurações (26)", () => {
+  it("tem os 14 códigos do escopo + prazo, não iniciado, avaliação, anexos demais, chamado próprio, texto longo demais, os 5 das Configurações e prazo fora do expediente (27)", () => {
     expect(Object.keys(CATALOGO).sort()).toEqual(
       [
         "CAMPO_OBRIGATORIO",
@@ -31,6 +31,7 @@ describe("catálogo de erros", () => {
         "CANCELAMENTO_NAO_PERMITIDO",
         "CHAMADO_NAO_INICIADO",
         "PRAZO_INVALIDO",
+        "PRAZO_FORA_DO_EXPEDIENTE",
         "AVALIACAO_INDISPONIVEL",
         "AVALIACAO_JA_ENVIADA",
         "CHAMADO_PROPRIO",

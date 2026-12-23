@@ -46,6 +46,7 @@ Sempre o mesmo corpo, com o texto do catálogo ([`docs/erros.md`](erros.md)), ig
 | `CAMPO_OBRIGATORIO` | 422 | Formulário incompleto; mensagem vazia; destino da transferência não é técnico ativo |
 | `MOTIVO_OBRIGATORIO` | 422 | Cancelar, transferir ou alterar o prazo sem motivo |
 | `PRAZO_INVALIDO` | 422 | Prazo no passado, a mais de 1 ano ou sem fuso |
+| `PRAZO_FORA_DO_EXPEDIENTE` | 422 | Prazo em fim de semana, feriado ou fora do expediente (o fim do expediente vale) |
 | `AVALIACAO_INDISPONIVEL` | 409 | Avaliar chamado que não está concluído (ADR 0015) |
 | `AVALIACAO_JA_ENVIADA` | 409 | Avaliar de novo o mesmo chamado |
 | `ANEXO_MUITO_GRANDE` / `ANEXO_TIPO_INVALIDO` | 422 | Arquivo acima de 10 MB ou tipo não aceito (vale o tamanho **real** do arquivo enviado) |
@@ -131,7 +132,7 @@ Só TI, depois de iniciar (`CHAMADO_NAO_INICIADO`), não encerrado (`TRANSICAO_I
 { "prazo": "2026-10-08T21:00:00Z", "motivo": "Aguardando a peça" }
 ```
 
-- Só **TI**, depois de iniciar (`CHAMADO_NAO_INICIADO`); chamado não encerrado (`TRANSICAO_INVALIDA`); `prazo` com fuso, no futuro e até 1 ano (`PRAZO_INVALIDO`).
+- Só **TI**, depois de iniciar (`CHAMADO_NAO_INICIADO`); chamado não encerrado (`TRANSICAO_INVALIDA`); `prazo` com fuso, no futuro e até 1 ano (`PRAZO_INVALIDO`); em dia útil, dentro do expediente — o fim vale (`PRAZO_FORA_DO_EXPEDIENTE`).
 - 1ª definição: `motivo` opcional. **Alterar** um prazo já definido: `motivo` obrigatório (`MOTIVO_OBRIGATORIO`).
 - Grava `historico` `prazo_definido` (público: o solicitante vê a nova data e o motivo) e avisa o solicitante.
 

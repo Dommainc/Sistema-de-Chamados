@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta, timezone
 from typing import Any
 
 from app.dominio.formulario import CampoForm
@@ -25,6 +25,9 @@ from app.repositorios.base import (
     NovoEvento,
     PerfilLinha,
 )
+
+# Espelho de app.eh_horario_util (São Paulo sem horário de verão desde 2019).
+_SAO_PAULO = timezone(timedelta(hours=-3))
 
 
 @dataclass
@@ -53,6 +56,8 @@ class EstadoMemoria:
     leituras: dict[tuple[int, str], datetime] = field(default_factory=dict)
     avaliacoes: dict[int, AvaliacaoLinha] = field(default_factory=dict)
     relogio: datetime = field(default_factory=lambda: datetime(2026, 10, 6, 13, 0, tzinfo=UTC))
+    expediente: tuple[str, str] = ("08:00", "20:00")
+    feriados: set[date] = field(default_factory=set)
 
     def agora(self) -> datetime:
         # Avança 1 s por chamada: ordens e "lido até" ficam previsíveis nos testes.
@@ -127,6 +132,17 @@ class RepositorioMemoria:
 
     async def listar_tecnicos_ativos(self) -> list[str]:
         return [p.id for p in self._e.perfis.values() if p.papel == "ti" and p.ativo]
+
+    async def prazo_no_expediente(self, prazo: datetime) -> tuple[bool, str, str]:
+        inicio, fim = self._e.expediente
+        local = prazo.astimezone(_SAO_PAULO)
+        hora = local.time().replace(tzinfo=None)
+        ok = (
+            local.weekday() < 5
+            and local.date() not in self._e.feriados
+            and time.fromisoformat(inicio) <= hora <= time.fromisoformat(fim)
+        )
+        return (ok, inicio, fim)
 
     # --------------------------------------------------------------------------------- gravações
     async def inserir_chamado(

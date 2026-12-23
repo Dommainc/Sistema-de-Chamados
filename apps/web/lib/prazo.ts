@@ -89,25 +89,43 @@ export interface AtalhoPrazo {
   iso: string;
 }
 
+const DIAS_DA_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const ehDiaDeSemana = (diaLocal: number, feriados: ReadonlySet<string>) => {
+  const data = new Date(diaLocal);
+  const semana = data.getUTCDay();
+  return semana >= 1 && semana <= 5 && !feriados.has(data.toISOString().slice(0, 10));
+};
+
 /**
- * Atalhos da janela "Definir prazo": Hoje 18h (se ainda não passou), Amanhã 12h, Amanhã 18h e
- * Em 3 dias úteis (18h). Os dias úteis pulam sábado e domingo; feriados o técnico ajusta no campo.
+ * Atalhos da janela "Definir prazo": Hoje 18h (dia útil e se ainda não passou), Próximo dia útil 12h e 18h
+ * ("Amanhã" ou o nome do dia: na sexta, "Segunda 12h") e Em 3 dias úteis (18h). Os dias úteis pulam sábado,
+ * domingo e os `feriados` ("AAAA-MM-DD") informados.
  */
-export function atalhosPrazo(agora: Date = new Date()): AtalhoPrazo[] {
+export function atalhosPrazo(
+  agora: Date = new Date(),
+  feriados: ReadonlySet<string> = new Set(),
+): AtalhoPrazo[] {
   const hojeLocal = Math.floor((agora.getTime() + DESLOCAMENTO_SP_MS) / DIA_MS) * DIA_MS;
   const as = (diaLocal: number, hora: number) =>
     new Date(diaLocal + hora * 3_600_000 - DESLOCAMENTO_SP_MS);
-  let diaUtil = hojeLocal;
-  for (let contados = 0; contados < 3;) {
-    diaUtil += DIA_MS;
-    const semana = new Date(diaUtil).getUTCDay();
-    if (semana >= 1 && semana <= 5) contados++;
-  }
+  const diasUteisDepois = (n: number) => {
+    let dia = hojeLocal;
+    for (let contados = 0; contados < n;) {
+      dia += DIA_MS;
+      if (ehDiaDeSemana(dia, feriados)) contados++;
+    }
+    return dia;
+  };
+  const proximo = diasUteisDepois(1);
+  const nomeProximo =
+    proximo === hojeLocal + DIA_MS ? "Amanhã" : DIAS_DA_SEMANA[new Date(proximo).getUTCDay()];
   const atalhos: { rotulo: string; data: Date }[] = [
-    { rotulo: "Hoje 18h", data: as(hojeLocal, 18) },
-    { rotulo: "Amanhã 12h", data: as(hojeLocal + DIA_MS, 12) },
-    { rotulo: "Amanhã 18h", data: as(hojeLocal + DIA_MS, 18) },
-    { rotulo: "Em 3 dias úteis", data: as(diaUtil, 18) },
+    ...(ehDiaDeSemana(hojeLocal, feriados)
+      ? [{ rotulo: "Hoje 18h", data: as(hojeLocal, 18) }]
+      : []),
+    { rotulo: `${nomeProximo} 12h`, data: as(proximo, 12) },
+    { rotulo: `${nomeProximo} 18h`, data: as(proximo, 18) },
+    { rotulo: "Em 3 dias úteis", data: as(diasUteisDepois(3), 18) },
   ];
   return atalhos
     .filter((a) => a.data.getTime() > agora.getTime())

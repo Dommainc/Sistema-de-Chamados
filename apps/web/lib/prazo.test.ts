@@ -72,10 +72,20 @@ describe("prazo definido pela TI (ADR 0009)", () => {
       ["Amanhã 18h", "2026-10-07T18:00"],
       ["Em 3 dias úteis", "2026-10-09T18:00"],
     ]);
-    // Sexta, 09/10/2026, 19:00: hoje 18h já passou; 3 dias úteis = quarta 14/10.
+    // Sexta, 09/10/2026, 19:00: hoje 18h já passou; o próximo dia útil é segunda (não sábado);
+    // 3 dias úteis = quarta 14/10.
     const sexta = atalhosPrazo(new Date("2026-10-09T22:00:00Z"));
-    expect(sexta.map((a) => a.rotulo)).toEqual(["Amanhã 12h", "Amanhã 18h", "Em 3 dias úteis"]);
-    expect(paraCampoDataHora(sexta[2].iso)).toBe("2026-10-14T18:00");
+    expect(sexta.map((a) => [a.rotulo, paraCampoDataHora(a.iso)])).toEqual([
+      ["Segunda 12h", "2026-10-12T12:00"],
+      ["Segunda 18h", "2026-10-12T18:00"],
+      ["Em 3 dias úteis", "2026-10-14T18:00"],
+    ]);
+    // Feriado conta como dia não útil: terça 22/12/2026 + 3 dias úteis pula o Natal (sexta 25/12).
+    const natal = atalhosPrazo(new Date("2026-12-22T13:00:00Z"), new Set(["2026-12-25"]));
+    expect(paraCampoDataHora(natal.at(-1)!.iso)).toBe("2026-12-28T18:00");
+    // Sábado: sem "Hoje 18h".
+    const sabado = atalhosPrazo(new Date("2026-10-10T13:00:00Z"));
+    expect(sabado.map((a) => a.rotulo)).toEqual(["Segunda 12h", "Segunda 18h", "Em 3 dias úteis"]);
   });
 
   it("ordem: com prazo primeiro (mais próximo antes); sem prazo depois, o mais antigo antes", () => {

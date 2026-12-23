@@ -45,6 +45,7 @@ const TODOS: FiltrosQuadro = {
   categoriaId: null,
   sistema: null,
   prioridade: null,
+  status: null,
   busca: "",
 };
 
@@ -104,6 +105,15 @@ describe("filtros", () => {
   it("por categoria", () => {
     expect(filtrarChamados(lista, { ...TODOS, categoriaId: 2 }, "eu").map((c) => c.id)).toEqual([
       2,
+    ]);
+  });
+
+  it("por status: só a coluna escolhida", () => {
+    expect(
+      filtrarChamados(lista, { ...TODOS, status: "em_atendimento" }, "eu").map((c) => c.id),
+    ).toEqual([2, 3]);
+    expect(filtrarChamados(lista, { ...TODOS, status: "novos" }, "eu").map((c) => c.id)).toEqual([
+      1,
     ]);
   });
 

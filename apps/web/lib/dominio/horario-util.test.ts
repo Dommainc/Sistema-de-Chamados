@@ -1,7 +1,13 @@
 // Mesmos casos do teste do banco (supabase/tests/database/001_rls_e_regras.test.sql).
 
 import { describe, expect, it } from "vitest";
-import { adicionarHorasUteis, horasUteisEntre, type ExpedienteConfig } from "./horario-util";
+import {
+  adicionarHorasUteis,
+  horaCurta,
+  horasUteisEntre,
+  prazoNoExpediente,
+  type ExpedienteConfig,
+} from "./horario-util";
 
 const CONFIG: ExpedienteConfig = {
   inicio: "08:00",
@@ -75,5 +81,24 @@ describe("horasUteisEntre", () => {
     const inicio = sp("2026-10-08T15:20:00");
     const fim = adicionarHorasUteis(inicio, 13.5, CONFIG);
     expect(horasUteisEntre(inicio, fim, CONFIG)).toBeCloseTo(13.5);
+  });
+});
+
+describe("prazoNoExpediente e horaCurta", () => {
+  it("dia útil no expediente vale; o fim do expediente também", () => {
+    expect(prazoNoExpediente(sp("2026-10-06T08:00:00"), CONFIG)).toBe(true);
+    expect(prazoNoExpediente(sp("2026-10-06T18:00:00"), CONFIG)).toBe(true);
+  });
+
+  it("antes, depois, fim de semana e feriado não valem", () => {
+    expect(prazoNoExpediente(sp("2026-10-06T07:59:00"), CONFIG)).toBe(false);
+    expect(prazoNoExpediente(sp("2026-10-06T18:01:00"), CONFIG)).toBe(false);
+    expect(prazoNoExpediente(sp("2026-10-10T12:00:00"), CONFIG)).toBe(false);
+    expect(prazoNoExpediente(sp("2026-10-12T12:00:00"), CONFIG)).toBe(false);
+  });
+
+  it("hora curta", () => {
+    expect(horaCurta("08:00")).toBe("8h");
+    expect(horaCurta("13:30")).toBe("13h30");
   });
 });

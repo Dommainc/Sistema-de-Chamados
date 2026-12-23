@@ -156,6 +156,13 @@ class Repositorio(Protocol):
 
     async def listar_tecnicos_ativos(self) -> list[str]: ...
 
+    async def prazo_no_expediente(self, prazo: datetime) -> tuple[bool, str, str]:
+        """(prazo cai em dia útil dentro do expediente, início "08:00", fim "20:00").
+
+        O fim do expediente vale como prazo ("até as 20h"). Relatório do Renato, 21/12/2026.
+        """
+        ...
+
     # ---------------------------------------------------------------- gravações (como central_api)
     async def inserir_chamado(
         self,
