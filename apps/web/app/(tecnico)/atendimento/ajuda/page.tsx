@@ -102,6 +102,15 @@ export default function PaginaAjudaTi() {
           Quando o solicitante usa &quot;O problema voltou&quot;, aparece{" "}
           <strong>&quot;↻ continuação do #N&quot;</strong> com o link do anterior.
         </p>
+        <p className="text-lg">
+          O <strong>timer</strong> (⏱) no topo do chamado e no cartão mostra quanto tempo o chamado
+          ficou em atendimento, em horas úteis. Ele conta sozinho: para quando o chamado vai para
+          Aguardando solicitante ou é transferido, e volta quando retorna para Em atendimento.
+        </p>
+        <Dica>
+          clique no e-mail do solicitante para abrir um e-mail já com o assunto (número do chamado e
+          responsável) e o resumo do chamado. O campo CC fica livre para você preencher.
+        </Dica>
       </SecaoGuia>
 
       <SecaoGuia id="conversa" titulo="Conversa e notas internas">
@@ -148,6 +157,11 @@ export default function PaginaAjudaTi() {
           Enquanto aguarda, o <strong>prazo fica pausado</strong> (o cartão mostra &quot;Pausado
           há…&quot;): ao sair dali, o prazo anda para frente pelo tempo parado, e isso fica no
           Histórico.
+        </p>
+        <p className="text-lg">
+          <strong>Prazo:</strong> o responsável recebe um aviso no Teams quando faltam{" "}
+          <strong>2 horas úteis</strong> para o prazo vencer e outro quando ele{" "}
+          <strong>vence</strong>. Com o prazo pausado (Aguardando solicitante), não há aviso.
         </p>
       </SecaoGuia>
 

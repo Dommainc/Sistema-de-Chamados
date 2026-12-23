@@ -42,6 +42,9 @@ Vale para as telas 5, 7 e 9 (substitui o "nome · hora embaixo do balão" do moc
   solicitante"); filtros **Responsável · Categoria · Sistema · Prioridade · Só os meus** (sem "Qualquer/Todas";
   sem filtro, o botão mostra o nome do filtro); 6 colunas: Novos · Transferidos · Em atendimento · Aguardando
   solicitante · Concluídos · Cancelados (os dois últimos: 7 dias). Sem legenda de prazo e sem "Ver encerrados".
+- **Timer** (relatório do Renato, 2026-12-23): ⏱ tempo em "Em atendimento" em horas úteis, automático, no rodapé dos
+  cartões Em atendimento/Aguardando (negrito enquanto roda) e como pílula "Em atendimento: 3 h 10 min" no topo do
+  chamado; para em Aguardando, Transferido e ao encerrar.
 - **Cartão:** "ID 42" + prioridade (só depois de iniciar), título, "Solicitante · assunto/sistema" (sem cor de
   sistema), rodapé com o tempo (Novos/Transferidos: "Aberto há 6h"; em atendimento: "Vence em 3h 10min" ou
   **"Atrasado 35min"** em negrito — opção A do layout; Aguardando: "Pausado há 2h" — ADR 0021; sem prazo, "Aguardando há 2h"), mensagens novas e quem atende.

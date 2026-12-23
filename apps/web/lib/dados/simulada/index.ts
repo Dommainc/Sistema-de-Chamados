@@ -38,6 +38,7 @@ import {
 import { ErroApp, mensagemErro } from "@/lib/erros/catalogo";
 import { compararPrazo } from "@/lib/prazo";
 import { CHAVE_SISTEMA } from "@/lib/sistemas";
+import { periodosEmAtendimento } from "@/lib/tempoAtendimento";
 import { rotuloStatus } from "@/lib/status";
 import { assinar, gravarEstado, lerEstado, proximoId, type EstadoSimulado } from "./armazenamento";
 import { guardarArquivo, lerArquivo } from "./arquivos";
@@ -407,6 +408,21 @@ export function criarFonteSimulada(usuarioId: string): FonteDeDados {
       eu();
       const campo = config().campos.find((c) => c.chave === CHAVE_SISTEMA);
       return (campo?.opcoes ?? []).map((nome) => ({ nome, cor: campo?.cores[nome] ?? null }));
+    },
+
+    async listarTemposDeAtendimento(chamadoIds: number[]) {
+      if (eu().papel !== "ti") throw new ErroApp("SEM_PERMISSAO");
+      const { historico } = lerEstado();
+      const e = expedienteDaConfig(config());
+      return {
+        periodos: Object.fromEntries(
+          chamadoIds.map((id) => [
+            id,
+            periodosEmAtendimento(historico.filter((h) => h.chamadoId === id)),
+          ]),
+        ),
+        expediente: { inicio: e.inicio, fim: e.fim, feriados: [...e.feriados] },
+      };
     },
 
     async listarDadosMetricas(inicio: string, fim: string) {

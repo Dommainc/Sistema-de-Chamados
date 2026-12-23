@@ -45,12 +45,20 @@ export function AtendimentoChamado({ id }: { id: number }) {
   const solicitanteId = dados?.chamado.solicitanteId;
   const consultarExtras = useCallback(
     async (f: FonteDeDados) => {
-      const [perfis, historico, solicitante] = await Promise.all([
+      const [perfis, historico, solicitante, tempos] = await Promise.all([
         f.listarPerfisPublicos(),
         f.listarHistorico(id),
         solicitanteId ? f.obterPerfilCompleto(solicitanteId) : Promise.resolve(undefined),
+        f.listarTemposDeAtendimento([id]),
       ]);
-      return { perfis, historico, solicitante, tecnicos: perfis.filter((p) => p.papel === "ti") };
+      return {
+        perfis,
+        historico,
+        solicitante,
+        tecnicos: perfis.filter((p) => p.papel === "ti"),
+        // Timer do chamado (relatório do Renato).
+        timer: { periodos: tempos.periodos[id] ?? [], expediente: tempos.expediente },
+      };
     },
     [id, solicitanteId],
   );
@@ -87,6 +95,7 @@ export function AtendimentoChamado({ id }: { id: number }) {
         categoria={categoria}
         solicitante={extras?.solicitante}
         responsavel={responsavel}
+        timer={extras?.timer}
         usuario={usuario}
         agora={new Date()}
         aoExecutar={(acao) => void executar(chamado.id, acao)}

@@ -86,11 +86,17 @@ export function QuadroAtendimento({
       f.listarPerfisPublicos(),
       f.listarSistemas(),
     ]);
+    // Timer dos cartões em atendimento ou aguardando (relatório do Renato).
+    const comTimer = chamados
+      .filter((c) => c.status === "em_andamento" || c.status === "aguardando_usuario")
+      .map((c) => c.id);
+    const tempos = await f.listarTemposDeAtendimento(comTimer);
     return {
       chamados,
       categorias,
       sistemas,
       perfis,
+      tempos,
       extras: new Map(chamados.map((c) => [c.id, c])),
     };
   }, []);
@@ -139,6 +145,9 @@ export function QuadroAtendimento({
         assunto: categoria.get(c.categoriaId)?.nomeCurto ?? "—",
         naoLidas: dados.extras.get(c.id)?.naoLidas ?? 0,
         transferidoPor: autorTransferencia ? perfil.get(autorTransferencia) : undefined,
+        timer: dados.tempos.periodos[c.id]
+          ? { periodos: dados.tempos.periodos[c.id], expediente: dados.tempos.expediente }
+          : undefined,
         sistema:
           typeof sistema === "string"
             ? {

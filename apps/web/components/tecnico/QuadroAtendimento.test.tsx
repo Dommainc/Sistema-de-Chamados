@@ -173,6 +173,15 @@ describe("QuadroAtendimento", () => {
     );
   });
 
+  it("cartão em atendimento mostra o timer; Novos não (relatório do Renato)", async () => {
+    renderizar();
+    await carregado();
+    expect(
+      await within(cartao(38)).findByText(/^Tempo em atendimento: .+ \(horas úteis/),
+    ).toBeInTheDocument();
+    expect(within(cartao(42)).queryByText(/Tempo em atendimento/)).not.toBeInTheDocument();
+  });
+
   it("colunas Concluídos e Cancelados mostram os encerrados recentes, sem botão Iniciar", async () => {
     renderizar();
     await carregado();

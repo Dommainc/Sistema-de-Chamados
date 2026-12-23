@@ -82,6 +82,11 @@ describe.runIf(ligado)("camada real contra o Supabase local e a API", () => {
     expect(await rafael.fonte.executarAcao(id, "assumir")).toMatchObject({
       status: "em_andamento",
     });
+    // Timer (relatório do Renato): um período aberto, desde o início do atendimento.
+    const tempos = await rafael.fonte.listarTemposDeAtendimento([id]);
+    expect(tempos.periodos[id]).toHaveLength(1);
+    expect(tempos.periodos[id][0].fim).toBeNull();
+    expect(tempos.expediente.inicio).toMatch(/^\d{2}:\d{2}$/);
     await rafael.fonte.enviarMensagem({
       chamadoId: id,
       conteudo: "Oi, Ana! Já estou vendo.",

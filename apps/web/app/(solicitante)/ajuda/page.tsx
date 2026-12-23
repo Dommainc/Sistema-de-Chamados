@@ -6,13 +6,15 @@ import { GuiaAppTeams } from "@/components/comum/GuiaAppTeams";
 
 export const metadata: Metadata = { title: "Ajuda" };
 
+// Ordem de leitura (relatório do Renato, decisão do dono em 2026-12-23): primeiro o que a pessoa veio fazer
+// (abrir o chamado), depois acompanhar e terminar; "Entrar na Central" fica no fim, como referência.
 const SECOES = [
-  { id: "entrar", titulo: "Entrar na Central" },
   { id: "abrir", titulo: "Abrir um chamado" },
   { id: "acompanhar", titulo: "Acompanhar e conversar" },
   { id: "status", titulo: "O que cada situação quer dizer" },
   { id: "concluido", titulo: "Quando terminar" },
   { id: "teams", titulo: "Avisos no Teams" },
+  { id: "entrar", titulo: "Entrar na Central" },
 ];
 
 /** Guia do colaborador (também vira docs/guia/guia-solicitante.pdf). */
@@ -23,15 +25,6 @@ export default function PaginaAjuda() {
       subtitulo="A Central de Chamados é o lugar para pedir qualquer coisa à TI da DOMMA e acompanhar até resolver."
     >
       <Indice itens={SECOES} />
-
-      <SecaoGuia id="entrar" titulo="Entrar na Central">
-        <p className="text-lg">
-          Clique em <strong>Entrar com a conta Microsoft</strong> e use a mesma conta do e-mail e do
-          Teams. Não precisa de senha nova. No primeiro acesso, a Central pergunta o seu
-          departamento.
-        </p>
-        <Dica>dá para usar no celular também: abra o mesmo endereço no navegador do celular.</Dica>
-      </SecaoGuia>
 
       <SecaoGuia id="abrir" titulo="Abrir um chamado">
         <PassosAbrirChamado inicio="Na página inicial," />
@@ -97,6 +90,14 @@ export default function PaginaAjuda() {
 
       <SecaoGuia id="teams" titulo="Avisos no Teams">
         <GuiaAppTeams />
+      </SecaoGuia>
+      <SecaoGuia id="entrar" titulo="Entrar na Central">
+        <p className="text-lg">
+          Clique em <strong>Entrar com a conta Microsoft</strong> e use a mesma conta do e-mail e do
+          Teams. Não precisa de senha nova. No primeiro acesso, a Central pergunta o seu
+          departamento.
+        </p>
+        <Dica>dá para usar no celular também: abra o mesmo endereço no navegador do celular.</Dica>
       </SecaoGuia>
     </Guia>
   );
