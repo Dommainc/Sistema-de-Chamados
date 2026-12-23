@@ -282,7 +282,8 @@ function Conteudo({ m }: { m: Metricas }) {
   return (
     <>
       <Secao titulo="Resumo">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {/* Contagens numa linha (com os cancelados — relatório do Renato); tempos, prazo e nota na outra. */}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
           <Numero rotulo="Abertos agora" valor={resumo.abertosAgora} />
           <Numero
             rotulo="Vencidos agora"
@@ -291,6 +292,9 @@ function Conteudo({ m }: { m: Metricas }) {
           />
           <Numero rotulo="Abertos no período" valor={resumo.abertosNoPeriodo} />
           <Numero rotulo="Concluídos no período" valor={resumo.concluidosNoPeriodo} />
+          <Numero rotulo="Cancelados no período" valor={resumo.canceladosNoPeriodo} />
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
           <Numero
             rotulo="Tempo médio até iniciar"
             valor={formatarHorasUteis(resumo.tempoMedioIniciar)}

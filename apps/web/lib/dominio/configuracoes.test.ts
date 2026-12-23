@@ -3,6 +3,7 @@ import type { OpcaoEditada } from "@/lib/dados/tipos";
 import { ErroApp } from "@/lib/erros/catalogo";
 import {
   compararOpcoes,
+  limparExemplo,
   mudancaVazia,
   normalizarOpcoes,
   resumoMudanca,
@@ -83,5 +84,15 @@ describe("configurações: expediente", () => {
     expect(() => validarExpediente("08:00", "20:00")).not.toThrow();
     expect(erroDe(() => validarExpediente("20:00", "08:00")).codigo).toBe("EXPEDIENTE_INVALIDO");
     expect(erroDe(() => validarExpediente("8h", "20:00")).codigo).toBe("CAMPO_OBRIGATORIO");
+  });
+});
+
+describe("limparExemplo (exemplo do campo Assunto)", () => {
+  it("tira o Ex.:, as aspas e os espaços sobrando", () => {
+    expect(limparExemplo('Ex.: "Impressora do 3º andar não imprime".')).toBe(
+      "Impressora do 3º andar não imprime",
+    );
+    expect(limparExemplo("  “Outlook não recebe e-mails”  ")).toBe("Outlook não recebe e-mails");
+    expect(limparExemplo("   ")).toBe("");
   });
 });

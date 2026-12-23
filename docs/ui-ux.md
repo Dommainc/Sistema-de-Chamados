@@ -39,8 +39,9 @@ Vale para as telas 5, 7 e 9 (substitui o "nome · hora embaixo do balão" do moc
 - **Cores:** preto, branco e cinzas em todo o sistema (barra de cima clara, botões principais quase pretos).
   A cor fica só para **prioridade** (Alta vermelho · Média âmbar · Baixa cinza), atraso e avisos. Modo escuro igual.
 - **Quadro da TI:** título "Chamados da TI" + resumo ("13 em aberto · 0 com prazo estourado · 2 aguardando
-  solicitante"); filtros **Responsável · Categoria · Sistema · Prioridade · Só os meus** (sem "Qualquer/Todas";
-  sem filtro, o botão mostra o nome do filtro); 6 colunas: Novos · Transferidos · Em atendimento · Aguardando
+  solicitante"); na linha de baixo, **Quadro | Lista** à esquerda e os filtros **Status · Responsável · Categoria ·
+  Sistema · Prioridade · Só os meus · Limpar filtros** (sem "Qualquer/Todas"; sem filtro, o botão mostra o nome do
+  filtro; largura fixa; "Limpar filtros" só com filtro ativo — relatório do Renato, 21/12/2026); 6 colunas: Novos · Transferidos · Em atendimento · Aguardando
   solicitante · Concluídos · Cancelados (os dois últimos: 7 dias). Sem legenda de prazo e sem "Ver encerrados".
 - **Timer** (relatório do Renato, 2026-12-23): ⏱ tempo em "Em atendimento" em horas úteis, automático, no rodapé dos
   cartões Em atendimento/Aguardando (negrito enquanto roda) e como pílula "Em atendimento: 3 h 10 min" no topo do
@@ -48,9 +49,10 @@ Vale para as telas 5, 7 e 9 (substitui o "nome · hora embaixo do balão" do moc
 - **Cartão:** "ID 42" + prioridade (só depois de iniciar), título, "Solicitante · assunto/sistema" (sem cor de
   sistema), rodapé com o tempo (Novos/Transferidos: "Aberto há 6h"; em atendimento: "Vence em 3h 10min" ou
   **"Atrasado 35min"** em negrito — opção A do layout; Aguardando: "Pausado há 2h" — ADR 0021; sem prazo, "Aguardando há 2h"), mensagens novas e quem atende.
-- **Botão "?"** no canto de baixo à direita (TI e portal) abre a Ajuda.
-- **Quadro | Lista** (abas na barra de cima, parte 2): a Lista é uma tabela com os mesmos chamados e filtros —
-  ID · Chamado (título + solicitante · assunto) · Status · Prioridade · Responsável · Prazo do chamado · Msgs —,
+- **Botão "? Ajuda"** no canto de baixo à direita (TI e portal) abre a Ajuda; no celular, só o "?".
+- **Quadro | Lista** (na linha dos filtros, desde 22/12/2026; antes ficava na barra de cima): a Lista é uma tabela
+  com os mesmos chamados e filtros — ID · Chamado (título + solicitante · assunto) · Status · Prioridade ·
+  Responsável · Prazo do chamado · Não lidas —,
   agrupada por **status** (padrão), **responsável** ou **categoria**, e ordenável clicando em "Prazo do chamado"
   (`?visao=lista&agrupar=…&ordem=prazo|-prazo`). Concluídos e cancelados: últimos 7 dias, em cinza.
 - **Tela do chamado da TI** (parte 3, página inteira): em cima, "ID 181 · Aberto hoje, 08:42", o título e a linha

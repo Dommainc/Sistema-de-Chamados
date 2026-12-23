@@ -40,14 +40,14 @@ select is(
 select is(
   (select f.opcoes from public.campos_form f join public.categorias c on c.id = f.categoria_id
     where c.nome = 'Infraestrutura' and f.chave = 'item'),
-  '["Notebook","Impressora / Scanner","Celular Corporativo","Internet","Câmeras"]'::jsonb,
-  'Infraestrutura pergunta "O que é?" (notebook, impressora, celular, internet e câmeras — dono, 2026-10-08)'
+  '["Notebook","Carregador de notebook","Mouse","Monitor / Tela","Impressora / Scanner","Celular Corporativo","Internet","Roteador","Firewall","Câmeras","Ponto eletrônico"]'::jsonb,
+  'Infraestrutura pergunta "O que é?" com os 11 itens (dono 2026-10-08 + relatório do Renato 2026-12-22)'
 );
 select is(
   (select f.opcoes from public.campos_form f join public.categorias c on c.id = f.categoria_id
     where c.nome = 'Solicitações de acesso e Permissões' and f.chave = 'sistema'),
-  '["Sienge","Prevision","Construpoint","Construmanager","CVCRM","Suplos","Metadados","Microsoft","Aipim Tech","Serasa","BotMaker","Stuo","Nexxera","Paytrack","Hinc","Kait","Quickin","FastBuilt","TRC","Kairos","Docusign","Não se aplica"]'::jsonb,
-  'Acessos e permissões pergunta "Qual sistema?" com os 22 sistemas (migrations 0030 e 0036)'
+  '["Sienge","Prevision","Construpoint","Construmanager","CVCRM","Suplos","Metadados","Aipim Tech","Serasa","BotMaker","Stuo","Nexxera","Kait","FastBuilt","TRC","Kairos","Docusign","Não se aplica"]'::jsonb,
+  'Acessos e permissões pergunta "Qual sistema?" com 18 opções (sem Microsoft, Paytrack, Hinc e Quickin — relatório do Renato)'
 );
 select is(
   (select count(*) from public.categorias

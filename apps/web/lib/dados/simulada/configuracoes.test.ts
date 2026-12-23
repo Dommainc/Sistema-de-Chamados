@@ -84,10 +84,16 @@ describe("configurações (modo de demonstração)", () => {
       nome: "Compras de TI",
       nomeCurto: "Compras",
       descricao: "Pedir equipamento",
+      exemploAssunto: 'Ex.: "Comprar um mouse sem fio"',
       icone: "package",
     });
     const nova = (await ti.listarCategorias()).find((c) => c.nome === "Compras de TI")!;
-    expect(nova).toMatchObject({ nomeCurto: "Compras", icone: "package" });
+    // O "Ex.:" e as aspas saem: a tela do formulário já põe (relatório do Renato).
+    expect(nova).toMatchObject({
+      nomeCurto: "Compras",
+      icone: "package",
+      exemploAssunto: "Comprar um mouse sem fio",
+    });
     expect((await ti.listarCamposForm(nova.id)).map((c) => c.chave)).toEqual(["descricao"]);
   });
 

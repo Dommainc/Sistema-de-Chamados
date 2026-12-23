@@ -272,6 +272,13 @@ async def executar_acao(
     return atualizado
 
 
+def _hora_curta(hhmm: str) -> str:
+    """Ex.: 08:00 → "8h"; 08:30 → "8h30" (mensagem do prazo fora do expediente)."""
+    hora, _, minuto = hhmm.partition(":")
+    minuto = minuto[:2]
+    return f"{int(hora)}h" + ("" if minuto in ("", "00") else minuto)
+
+
 async def definir_prazo(
     repo: Repositorio, chamado_id: int, prazo: datetime, motivo: str | None
 ) -> ChamadoLinha:
@@ -294,6 +301,13 @@ async def definir_prazo(
     agora = await repo.agora()
     if prazo.tzinfo is None or not agora < prazo <= agora + PRAZO_MAXIMO:
         raise ErroApp("PRAZO_INVALIDO", detalhe=f"prazo {prazo.isoformat()}")
+    no_expediente, inicio, fim = await repo.prazo_no_expediente(prazo)
+    if not no_expediente:
+        raise ErroApp(
+            "PRAZO_FORA_DO_EXPEDIENTE",
+            {"inicio": _hora_curta(inicio), "fim": _hora_curta(fim)},
+            detalhe=f"prazo {prazo.isoformat()}",
+        )
     motivo = (motivo or "").strip() or None
     anterior = chamado.prazo_sla
     if anterior is not None and not motivo:

@@ -106,6 +106,7 @@ export interface LinhaCategoria {
   nome_curto: string | null;
   icone: string | null;
   descricao: string | null;
+  exemplo_assunto: string | null;
   sla_horas: number | null;
   ordem: number;
 }
@@ -117,6 +118,7 @@ export function categoriaDaLinha(l: LinhaCategoria): Categoria {
     nomeCurto: l.nome_curto ?? l.nome,
     icone: l.icone ?? "ellipsis",
     descricao: l.descricao ?? "",
+    exemploAssunto: l.exemplo_assunto ?? "",
     slaHoras: Number(l.sla_horas ?? 0),
     ordem: l.ordem,
   };

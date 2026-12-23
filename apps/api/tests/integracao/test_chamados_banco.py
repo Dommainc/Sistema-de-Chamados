@@ -68,11 +68,22 @@ def abrir(cliente, auth, categoria_id: int, **extra) -> dict:
     return resposta.json()
 
 
+def _dia_util_meio_dia(a_partir: datetime, feriados: set[str]) -> datetime:
+    """Primeiro dia útil (sem fim de semana nem feriado) a partir de `a_partir`, 12h em São Paulo:
+    o prazo precisa cair no expediente (PRAZO_FORA_DO_EXPEDIENTE). Ex.: em 23/12 pula o Natal."""
+    dia = a_partir
+    while dia.weekday() >= 5 or dia.date().isoformat() in feriados:
+        dia += timedelta(days=1)
+    return dia.replace(hour=15, minute=0, second=0, microsecond=0)
+
+
 def test_prazo_nasce_vazio_e_a_ti_define_e_altera(cliente, ana, rafael, outros):
     chamado = abrir(cliente, ana, outros)
     assert chamado["prazo_sla"] is None
     n = chamado["id"]
-    amanha = (datetime.now(UTC) + timedelta(days=1)).replace(microsecond=0)
+    feriados = {f["data"] for f in ler("feriados", "ativo=eq.true&select=data", rafael)}
+    amanha = _dia_util_meio_dia(datetime.now(UTC) + timedelta(days=1), feriados)
+    depois = _dia_util_meio_dia(amanha + timedelta(days=7), feriados)
 
     # Antes de iniciar, a TI não mexe no chamado (ADR 0012).
     antes = cliente.post(f"/chamados/{n}/prazo", headers=rafael, json={"prazo": amanha.isoformat()})
@@ -92,13 +103,13 @@ def test_prazo_nasce_vazio_e_a_ti_define_e_altera(cliente, ana, rafael, outros):
     sem_motivo = cliente.post(
         f"/chamados/{n}/prazo",
         headers=rafael,
-        json={"prazo": (amanha + timedelta(days=1)).isoformat()},
+        json={"prazo": depois.isoformat()},
     )
     assert sem_motivo.json()["erro"]["codigo"] == "MOTIVO_OBRIGATORIO"
     alterado = cliente.post(
         f"/chamados/{n}/prazo",
         headers=rafael,
-        json={"prazo": (amanha + timedelta(days=1)).isoformat(), "motivo": "Peça em falta"},
+        json={"prazo": depois.isoformat(), "motivo": "Peça em falta"},
     )
     assert alterado.status_code == 200, alterado.text
 

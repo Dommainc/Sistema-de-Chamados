@@ -26,6 +26,7 @@ const CATEGORIAS: Categoria[] = [
     nomeCurto: "Acessos",
     icone: "key",
     descricao: "",
+    exemploAssunto: "",
     slaHoras: 8,
     ordem: 1,
   },
@@ -35,6 +36,7 @@ const CATEGORIAS: Categoria[] = [
     nomeCurto: "Impressora",
     icone: "printer",
     descricao: "",
+    exemploAssunto: "",
     slaHoras: 8,
     ordem: 2,
   },
@@ -188,6 +190,7 @@ describe("calcularMetricas — resumo", () => {
       vencidosAgora: 1, // #3
       abertosNoPeriodo: 4, // #1–#4 (o #5 é de setembro)
       concluidosNoPeriodo: 2,
+      canceladosNoPeriodo: 1, // #4
     });
   });
 

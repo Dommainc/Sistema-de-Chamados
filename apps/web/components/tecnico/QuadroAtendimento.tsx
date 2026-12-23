@@ -24,6 +24,7 @@ import {
 import { CartaoChamado, type DadosCartao } from "./CartaoChamado";
 import { ColunaQuadro } from "./ColunaQuadro";
 import { ListaChamados, type Agrupamento, type Ordem } from "./ListaChamados";
+import { AbasVisao } from "./AbasVisao";
 import { FiltrosQuadro } from "./FiltrosQuadro";
 import {
   acaoDoArraste,
@@ -40,6 +41,13 @@ import { ModalAcao, type AcaoComModal } from "./atendimento/ModalAcao";
 import { useAcaoChamado } from "./useAcaoChamado";
 
 const SEGUNDOS_DESTAQUE = 6;
+
+/**
+ * "Aguardando solicitante" é automático (ADR 0014): o chamado vai sozinho quando a TI manda mensagem e o
+ * solicitante fica 2 horas úteis sem responder. O aviso explica isso (relatório do Renato, 21/12/2026).
+ */
+export const AVISO_AGUARDANDO =
+  "O chamado vai sozinho para Aguardando solicitante quando você manda uma mensagem e o solicitante fica 2 horas úteis sem responder.";
 
 /**
  * Rolagem automática ao levar o cartão até a borda (celular: as colunas não cabem na tela).
@@ -168,7 +176,12 @@ export function QuadroAtendimento({
     const acao = acaoDoArraste(de, para);
     if (!acao) {
       const titulo = (id: IdColuna) => COLUNAS.find((c) => c.id === id)?.titulo ?? id;
-      mostrar(mensagemErro("TRANSICAO_INVALIDA", { de: titulo(de), para: titulo(para) }), "erro");
+      mostrar(
+        para === "aguardando"
+          ? AVISO_AGUARDANDO
+          : mensagemErro("TRANSICAO_INVALIDA", { de: titulo(de), para: titulo(para) }),
+        "erro",
+      );
       return;
     }
     const comModal: readonly string[] = ["concluir", "cancelar", "transferir"];
@@ -183,39 +196,39 @@ export function QuadroAtendimento({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Cabeçalho do layout novo: título, resumo e (no computador) os filtros à direita. */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h1 className="text-2xl font-bold">Chamados da TI</h1>
-          <p className="text-sm text-texto-suave">
-            {resumo.abertos} em aberto · {resumo.atrasados} com prazo estourado ·{" "}
-            {resumo.aguardando} aguardando solicitante
-          </p>
-        </div>
-        <div className="hidden lg:block">
-          <FiltrosQuadro
-            filtros={filtros}
-            categorias={dados.categorias}
-            sistemas={dados.sistemas}
-            tecnicos={dados.perfis.filter((p) => p.papel === "ti")}
-          />
-        </div>
+      {/* Cabeçalho: título e resumo. */}
+      <div className="flex flex-col gap-0.5">
+        <h1 className="text-2xl font-bold">Chamados da TI</h1>
+        <p className="text-sm text-texto-suave">
+          {resumo.abertos} em aberto · {resumo.atrasados} com prazo estourado · {resumo.aguardando}{" "}
+          aguardando solicitante
+        </p>
       </div>
 
-      {/* Celular: filtros atrás do botão "Filtros". */}
-      <div className="flex flex-col gap-3 lg:hidden">
-        <div className="flex items-center justify-end">
+      {/* Linha de baixo: Quadro | Lista e os filtros (relatório do Renato: a troca de visão fica aqui,
+          perto do conteúdo). No celular, os filtros ficam atrás do botão "Filtros". */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <AbasVisao visao={visao} />
+          <div className="hidden lg:block">
+            <FiltrosQuadro
+              filtros={filtros}
+              categorias={dados.categorias}
+              sistemas={dados.sistemas}
+              tecnicos={dados.perfis.filter((p) => p.papel === "ti")}
+            />
+          </div>
           <button
             type="button"
             aria-expanded={filtrosAbertos}
             onClick={() => setFiltrosAbertos((v) => !v)}
-            className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primaria"
+            className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primaria lg:hidden"
           >
             <ListFilter aria-hidden="true" className="size-5" /> Filtros
           </button>
         </div>
         {filtrosAbertos ? (
-          <div className="flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-4">
+          <div className="flex flex-col gap-3 rounded-2xl border border-borda bg-superficie p-4 lg:hidden">
             <FiltrosQuadro
               filtros={filtros}
               categorias={dados.categorias}

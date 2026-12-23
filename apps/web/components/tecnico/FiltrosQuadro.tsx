@@ -1,11 +1,11 @@
 "use client";
 
-import { User } from "lucide-react";
+import { User, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { OpcaoSistema, PerfilPublico } from "@/lib/dados/tipos";
 import { PRIORIDADES_DA_TI, type Categoria } from "@/lib/dominio/tipos";
 import { COR_PRIORIDADE } from "./cores";
-import type { FiltrosQuadro as Filtros } from "./quadro";
+import { COLUNAS, type FiltrosQuadro as Filtros } from "./quadro";
 
 /** Monta a URL trocando um parâmetro (filtros ficam na URL para poder compartilhar o link). */
 export function comParametro(
@@ -43,7 +43,8 @@ function Filtro({
   return (
     <select
       aria-label={`Filtrar por ${rotulo.toLocaleLowerCase("pt-BR")}`}
-      className={`max-w-[12rem] ${BOTAO} ${ativo ? "border-texto" : "border-borda"}`}
+      // Largura fixa: o filtro não muda de tamanho com o nome escolhido (relatório do Renato).
+      className={`w-full truncate sm:w-44 ${BOTAO} ${ativo ? "border-texto" : "border-borda"}`}
       value={valor}
       onChange={(e) => aoMudar(e.target.value || null)}
     >
@@ -57,7 +58,13 @@ function Filtro({
   );
 }
 
-/** Filtros do quadro (layout novo): Responsável · Categoria · Sistema · Prioridade · Só os meus. */
+/** Parâmetros da URL que são filtro (o "Limpar filtros" tira todos; busca e visão ficam). */
+const CHAVES_DE_FILTRO = ["filtro", "meus", "categoria", "sistema", "prioridade", "status"];
+
+/**
+ * Filtros do quadro: Status · Responsável · Categoria · Sistema · Prioridade · Só os meus · Limpar filtros.
+ * Status e "Limpar filtros" voltaram a pedido do Renato (relatório de 21/12/2026).
+ */
 export function FiltrosQuadro({
   filtros,
   categorias,
@@ -76,8 +83,29 @@ export function FiltrosQuadro({
   const trocar = (chave: string, valor: string | null) =>
     router.replace(comParametro(atuais, chave, valor, caminho));
 
+  const algumFiltro =
+    filtros.status !== null ||
+    filtros.responsavel !== "todos" ||
+    filtros.categoriaId !== null ||
+    filtros.sistema !== null ||
+    filtros.prioridade !== null ||
+    filtros.soMeus;
+
+  function limpar() {
+    const p = new URLSearchParams(atuais);
+    CHAVES_DE_FILTRO.forEach((chave) => p.delete(chave));
+    const texto = p.toString();
+    router.replace(texto ? `${caminho}?${texto}` : caminho);
+  }
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+      <Filtro
+        rotulo="Status"
+        valor={filtros.status ?? ""}
+        opcoes={COLUNAS.map((c) => ({ valor: c.id, rotulo: c.titulo }))}
+        aoMudar={(v) => trocar("status", v)}
+      />
       <Filtro
         rotulo="Responsável"
         valor={filtros.responsavel === "todos" ? "" : filtros.responsavel}
@@ -120,7 +148,7 @@ export function FiltrosQuadro({
           const texto = p.toString();
           router.replace(texto ? `${caminho}?${texto}` : caminho);
         }}
-        className={`inline-flex items-center gap-1.5 ${BOTAO} ${
+        className={`inline-flex items-center justify-center gap-1.5 ${BOTAO} ${
           filtros.soMeus
             ? "border-texto bg-primaria text-sobre-primaria hover:border-texto"
             : "border-borda"
@@ -128,6 +156,19 @@ export function FiltrosQuadro({
       >
         <User aria-hidden="true" className="size-4" />
         Só os meus
+      </button>
+      {/* Sem filtro, fica invisível mas guarda o lugar: os filtros não pulam quando ele aparece. */}
+      <button
+        type="button"
+        onClick={limpar}
+        aria-hidden={!algumFiltro}
+        tabIndex={algumFiltro ? undefined : -1}
+        className={`inline-flex min-h-10 items-center justify-center gap-1 rounded-xl px-3 text-sm font-semibold text-primaria underline-offset-2 hover:underline ${
+          algumFiltro ? "" : "invisible max-sm:hidden"
+        }`}
+      >
+        <X aria-hidden="true" className="size-4" />
+        Limpar filtros
       </button>
     </div>
   );

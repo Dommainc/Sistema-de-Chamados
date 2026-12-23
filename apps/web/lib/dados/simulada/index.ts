@@ -20,6 +20,7 @@ import {
 } from "@/lib/dados/tipos";
 import { validarAcao, type AcaoChamado, type DadosAcao } from "@/lib/dominio/estados";
 import { validarFormulario } from "@/lib/dominio/formulario";
+import { horaCurta, prazoNoExpediente } from "@/lib/dominio/horario-util";
 import {
   estaEncerrado,
   type Anexo,
@@ -855,6 +856,13 @@ export function criarFonteSimulada(usuarioId: string): FonteDeDados {
       const agora = Date.now();
       if (Number.isNaN(quando) || quando <= agora || quando > agora + PRAZO_MAXIMO_MS) {
         throw new ErroApp("PRAZO_INVALIDO");
+      }
+      const expediente = expedienteDaConfig(config());
+      if (!prazoNoExpediente(new Date(quando), expediente)) {
+        throw new ErroApp("PRAZO_FORA_DO_EXPEDIENTE", {
+          inicio: horaCurta(expediente.inicio),
+          fim: horaCurta(expediente.fim),
+        });
       }
       const texto = motivo?.trim();
       if (texto && texto.length > MOTIVO_MAX) {

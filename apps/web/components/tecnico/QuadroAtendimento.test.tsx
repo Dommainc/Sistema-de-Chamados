@@ -11,7 +11,7 @@ import {
   lerEstado,
 } from "@/lib/dados/simulada/armazenamento";
 import { USUARIOS_SIMULADOS } from "@/lib/dados/simulada/usuarios";
-import { QuadroAtendimento } from "./QuadroAtendimento";
+import { AVISO_AGUARDANDO, QuadroAtendimento } from "./QuadroAtendimento";
 import type { FiltrosQuadro } from "./quadro";
 
 const navegacao = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
@@ -28,6 +28,7 @@ const TODOS: FiltrosQuadro = {
   categoriaId: null,
   sistema: null,
   prioridade: null,
+  status: null,
   busca: "",
 };
 
@@ -182,6 +183,26 @@ describe("QuadroAtendimento", () => {
     expect(within(cartao(42)).queryByText(/Tempo em atendimento/)).not.toBeInTheDocument();
   });
 
+  it("filtro por status e Limpar filtros (relatório do Renato)", async () => {
+    renderizar({ ...TODOS, status: "novos", sistema: "Construmanager" });
+    await carregado();
+    expect(screen.getAllByRole("combobox", { name: "Filtrar por status" })[0]).toHaveValue("novos");
+    expect(within(coluna("Em atendimento")).queryAllByRole("article")).toHaveLength(0);
+    navegacao.replace.mockReset();
+    fireEvent.click(screen.getAllByRole("button", { name: "Limpar filtros" })[0]);
+    expect(navegacao.replace).toHaveBeenCalledWith("/atendimento");
+  });
+
+  it("sem filtro, não mostra Limpar filtros; Quadro | Lista fica junto dos filtros", async () => {
+    renderizar();
+    await carregado();
+    expect(screen.queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Lista" })).toHaveAttribute(
+      "href",
+      "/atendimento?visao=lista",
+    );
+  });
+
   it("colunas Concluídos e Cancelados mostram os encerrados recentes, sem botão Iniciar", async () => {
     renderizar();
     await carregado();
@@ -249,20 +270,17 @@ describe("QuadroAtendimento", () => {
     renderizar();
     await carregado();
     await arrastarComTeclado(38, 1); // → Aguardando solicitante
-    expect(
-      await screen.findByText(
-        "Não é possível mudar de Em atendimento para Aguardando solicitante.",
-      ),
-    ).toBeInTheDocument();
+    // O aviso explica quando o chamado vai sozinho (relatório do Renato).
+    expect(await screen.findByText(AVISO_AGUARDANDO)).toBeInTheDocument();
     expect(lerEstado().chamados.find((c) => c.id === 38)?.status).toBe("em_andamento");
   });
 
   it("movimento que não vale avisa e não muda nada", async () => {
     renderizar();
     await carregado();
-    await arrastarComTeclado(42, 3); // → Aguardando solicitante
+    await arrastarComTeclado(42, 4); // Novos → Concluídos
     expect(
-      await screen.findByText("Não é possível mudar de Novos para Aguardando solicitante."),
+      await screen.findByText("Não é possível mudar de Novos para Concluídos."),
     ).toBeInTheDocument();
     expect(lerEstado().chamados.find((c) => c.id === 42)?.status).toBe("pendente");
   });

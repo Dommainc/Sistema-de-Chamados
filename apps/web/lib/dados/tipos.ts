@@ -115,6 +115,8 @@ export interface DadosAssunto {
   nome: string;
   nomeCurto: string;
   descricao: string;
+  /** Exemplo do campo "Assunto" (sem "Ex.:"); "" = sem exemplo. */
+  exemploAssunto: string;
   icone: string;
 }
 

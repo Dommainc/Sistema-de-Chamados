@@ -63,8 +63,9 @@ export default function PaginaAjudaTi() {
           <strong>Aguardando solicitante</strong>, <strong>Concluídos</strong> e{" "}
           <strong>Cancelados</strong> (Concluídos e Cancelados mostram os dos últimos 7 dias; os
           mais antigos aparecem na busca e no relatório). Em cima, o resumo (em aberto, atrasados e
-          aguardando) e os filtros: responsável, categoria, sistema, prioridade e{" "}
-          <strong>Só os meus</strong>.
+          aguardando); logo abaixo, a troca <strong>Quadro | Lista</strong> e os filtros: status,
+          responsável, categoria, sistema, prioridade e <strong>Só os meus</strong>.{" "}
+          <strong>Limpar filtros</strong> tira todos de uma vez.
         </p>
         <Figura arquivo="computador-07-quadro.png" legenda="Quadro de atendimento" />
         <Dica>
@@ -199,9 +200,9 @@ export default function PaginaAjudaTi() {
             salvar aparece <strong>O que vai mudar</strong>.
           </li>
           <li>
-            <strong>Assuntos:</strong> os cartões da tela inicial (nome, descrição, ícone e ordem).
-            Desativar tira o assunto da tela inicial; um assunto novo já vem com a pergunta de
-            descrição.
+            <strong>Assuntos:</strong> os cartões da tela inicial (nome, descrição, ícone e ordem) e
+            o exemplo que aparece embaixo do campo &quot;Assunto&quot; ao abrir o chamado. Desativar
+            tira o assunto da tela inicial; um assunto novo já vem com a pergunta de descrição.
           </li>
           <li>
             <strong>Respostas prontas:</strong> os textos do botão do chat ({"{nome}"} vira o

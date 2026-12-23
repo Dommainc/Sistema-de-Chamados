@@ -11,12 +11,15 @@ select f.opcoes, f.cores
 from public.campos_form f join public.categorias c on c.id = f.categoria_id
 where c.nome = 'Solicitações de acesso e Permissões' and f.chave = 'sistema';
 
-select is((select jsonb_array_length(opcoes) from sistema), 22, '22 opções no "Qual sistema?" (0036 tirou 3)');
-select is((select cores ->> 'Quickin' from sistema), 'rosa', 'KickIn virou Quickin, com a mesma cor (0036)');
+select is((select jsonb_array_length(opcoes) from sistema), 18, '18 opções no "Qual sistema?" (seed, relatório do Renato)');
+select ok(
+  (select cores from sistema) ?& (select array_agg(o) from sistema, jsonb_array_elements_text(opcoes) o),
+  'Toda opção tem cor'
+);
 select ok(
   not exists (select 1 from sistema, jsonb_array_elements_text(opcoes) o
-               where o in ('KickIn', 'Mapfry', 'ClickUp', 'AnyDesk')),
-  'Mapfry, ClickUp, AnyDesk e KickIn saíram da lista (0036)'
+               where o in ('KickIn', 'Mapfry', 'ClickUp', 'AnyDesk', 'Microsoft', 'Paytrack', 'Hinc', 'Quickin')),
+  'Saíram Mapfry, ClickUp, AnyDesk, KickIn (0036) e Microsoft, Paytrack, Hinc, Quickin (relatório do Renato)'
 );
 select is(
   (select count(distinct value) from sistema, jsonb_each_text(cores)),
@@ -24,7 +27,7 @@ select is(
   'Nenhuma cor repetida'
 );
 select is((select cores ->> 'Sienge' from sistema), 'vermelho', 'Sienge mantém o vermelho');
-select is((select cores ->> 'Paytrack' from sistema), 'verde', 'Paytrack com a cor nova');
+select is((select cores ->> 'Nexxera' from sistema), 'verde-agua', 'Nexxera mantém a cor');
 select throws_ok(
   $$ update public.campos_form set cores = cores || '{"Sienge":"fucsia"}'::jsonb
       where chave = 'sistema' $$,

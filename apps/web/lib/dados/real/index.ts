@@ -223,7 +223,7 @@ export function criarFonteReal(
       const linhas = ler(
         await supabase
           .from("categorias")
-          .select("id, nome, nome_curto, icone, descricao, sla_horas, ordem")
+          .select("id, nome, nome_curto, icone, descricao, exemplo_assunto, sla_horas, ordem")
           .eq("ativo", true)
           .order("ordem")
           .returns<LinhaCategoria[]>(),

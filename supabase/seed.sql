@@ -28,18 +28,19 @@ insert into public.areas (nome) values ('TI') on conflict (nome) do nothing;
 -- -----------------------------------------------------------------------------
 -- Categorias (SLA em horas úteis; expediente 08–20, seg–sex)
 -- -----------------------------------------------------------------------------
-insert into public.categorias (area_id, nome, nome_curto, icone, descricao, sla_horas, ordem)
-select a.id, c.nome, c.nome_curto, c.icone, c.descricao, c.sla, c.ordem
+insert into public.categorias (area_id, nome, nome_curto, icone, descricao, sla_horas, ordem, exemplo_assunto)
+select a.id, c.nome, c.nome_curto, c.icone, c.descricao, c.sla, c.ordem, c.exemplo
 from public.areas a
 cross join (values
   -- Reorganização do dono (2026-10-08): 4 assuntos. "Infraestrutura" junta internet, câmeras, notebook,
   -- impressora e celular; saíram Instalar programa, Novo colaborador, Desligamento e Pedir equipamento.
-  ('Solicitações de acesso e Permissões', 'Solicitações de acesso e Permissões', 'key-round', 'Novo acesso, permissão ou desbloqueio nos sistemas da empresa', 2, 10),
-  ('Infraestrutura',                      'Infraestrutura',            'wifi',       'Notebook, impressora, celular, internet e câmeras',    4, 20),
+  -- Exemplo do "Assunto" por assunto (migration 0039, relatório do Renato).
+  ('Solicitações de acesso e Permissões', 'Solicitações de acesso e Permissões', 'key-round', 'Novo acesso, permissão ou desbloqueio nos sistemas da empresa', 2, 10, 'Liberar acesso ao módulo Financeiro do Sienge'),
+  ('Infraestrutura',                      'Infraestrutura',            'wifi',       'Notebook, impressora, celular, internet e câmeras',    4, 20, 'Impressora do 3º andar não imprime'),
   -- "E-mail / Outlook" e "Teams" unificados em "Microsoft" (pedido do dono, 2026-10-07).
-  ('Microsoft',                           'Microsoft',                 'grid-2x2',   'E-mail, Outlook, Teams, Word, Excel e OneDrive',       4, 30),
-  ('Outros',                              'Outros pedidos para a TI',  'ellipsis',   'Qualquer outro pedido para a TI',                     16, 900)
-) as c(nome, nome_curto, icone, descricao, sla, ordem)
+  ('Microsoft',                           'Microsoft',                 'grid-2x2',   'E-mail, Outlook, Teams, Word, Excel e OneDrive',       4, 30, 'Outlook não recebe e-mails'),
+  ('Outros',                              'Outros pedidos para a TI',  'ellipsis',   'Qualquer outro pedido para a TI',                     16, 900, 'Instalar o AutoCAD no meu notebook')
+) as c(nome, nome_curto, icone, descricao, sla, ordem, exemplo)
 where a.nome = 'TI'
 on conflict (area_id, nome) do nothing;
 
@@ -59,13 +60,15 @@ select c.id, f.chave, f.label, f.tipo::public.tipo_campo, f.obrigatorio, f.opcoe
 from public.categorias c
 join (values
   ('Solicitações de acesso e Permissões', 'sistema', 'Qual sistema?', 'selecao', true,
-     '["Sienge","Prevision","Construpoint","Construmanager","CVCRM","Suplos","Metadados","Microsoft","Aipim Tech","Serasa","BotMaker","Stuo","Nexxera","Paytrack","Hinc","Kait","Quickin","FastBuilt","TRC","Kairos","Docusign","Não se aplica"]', null, 10),
+     -- Relatório do Renato (2026-12-22): saem Microsoft (já é assunto próprio), Paytrack, Hinc e Quickin.
+     '["Sienge","Prevision","Construpoint","Construmanager","CVCRM","Suplos","Metadados","Aipim Tech","Serasa","BotMaker","Stuo","Nexxera","Kait","FastBuilt","TRC","Kairos","Docusign","Não se aplica"]', null, 10),
 
   ('Microsoft', 'programa', 'Qual programa?', 'selecao', true,
      '["E-mail / Outlook","Teams","Word, Excel ou PowerPoint","OneDrive","Redefinição de senha","Outro"]', null, 10),
 
   ('Infraestrutura', 'item', 'O que é?', 'selecao', true,
-     '["Notebook","Impressora / Scanner","Celular Corporativo","Internet","Câmeras"]', null, 10),
+     -- Relatório do Renato (2026-12-22): + Carregador, Mouse, Monitor / Tela, Roteador, Firewall e Ponto eletrônico.
+     '["Notebook","Carregador de notebook","Mouse","Monitor / Tela","Impressora / Scanner","Celular Corporativo","Internet","Roteador","Firewall","Câmeras","Ponto eletrônico"]', null, 10),
   ('Infraestrutura', 'local', 'Onde fica?', 'texto', true,
      '[]', 'Ex.: escritório central, obra X, portaria, home office', 20)
 ) as f(categoria, chave, label, tipo, obrigatorio, opcoes, ajuda, ordem)
@@ -86,7 +89,7 @@ on conflict (categoria_id, chave) do nothing;
 
 -- Cor de cada sistema (paleta fixa — migration 0022). Sistema novo: opção em `opcoes` + cor aqui.
 update public.campos_form f
-   set cores = '{"Sienge":"vermelho","Prevision":"roxo","Construpoint":"vermelho-claro","Construmanager":"vermelho-escuro","CVCRM":"verde-claro","Suplos":"verde-escuro","Metadados":"azul-claro","Microsoft":"azul","Aipim Tech":"ciano","Serasa":"magenta","BotMaker":"grafite","Stuo":"mostarda","Nexxera":"verde-agua","Paytrack":"verde","Hinc":"indigo","Kait":"oliva","Quickin":"rosa","FastBuilt":"marrom","TRC":"areia","Kairos":"amarelo","Docusign":"azul-escuro","Não se aplica":"cinza"}'
+   set cores = '{"Sienge":"vermelho","Prevision":"roxo","Construpoint":"vermelho-claro","Construmanager":"vermelho-escuro","CVCRM":"verde-claro","Suplos":"verde-escuro","Metadados":"azul-claro","Aipim Tech":"ciano","Serasa":"magenta","BotMaker":"grafite","Stuo":"mostarda","Nexxera":"verde-agua","Kait":"oliva","FastBuilt":"marrom","TRC":"areia","Kairos":"amarelo","Docusign":"azul-escuro","Não se aplica":"cinza"}'
   from public.categorias c
  where c.id = f.categoria_id
    and c.nome = 'Solicitações de acesso e Permissões'

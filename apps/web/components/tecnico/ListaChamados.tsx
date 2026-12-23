@@ -177,8 +177,8 @@ export function ListaChamados({
                   {ordem === "-prazo" ? <ArrowUp aria-hidden="true" className="size-3.5" /> : null}
                 </button>
               </th>
-              <th scope="col" className={`${CELULA} w-16 text-right`}>
-                Msgs
+              <th scope="col" className={`${CELULA} w-24 text-right whitespace-nowrap`}>
+                Não lidas
               </th>
             </tr>
           </thead>

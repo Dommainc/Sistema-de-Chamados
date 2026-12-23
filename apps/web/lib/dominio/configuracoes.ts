@@ -68,6 +68,16 @@ export function textoLimpo(valor: string): string {
   return valor.split(/\s+/).filter(Boolean).join(" ");
 }
 
+/**
+ * Exemplo do campo "Assunto": sem espaços sobrando, sem "Ex.:", aspas e ponto final (a tela mostra
+ * 'Ex.: "…".'). Espelho de `_exemplo` da API.
+ */
+export function limparExemplo(valor: string): string {
+  let limpo = textoLimpo(valor);
+  if (limpo.toLowerCase().startsWith("ex.:")) limpo = limpo.slice(4).trim();
+  return limpo.replace(/^["“”' ]+/, "").replace(/["“”'. ]+$/, "");
+}
+
 /** Ao menos uma opção, sem nome vazio, sem repetir (ignorando maiúsculas), cor da paleta. */
 export function normalizarOpcoes(opcoes: readonly OpcaoEditada[]): OpcaoEditada[] {
   if (opcoes.length === 0) throw new ErroApp("OPCOES_VAZIAS");
