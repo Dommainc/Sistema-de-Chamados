@@ -12,7 +12,13 @@ import type { AssuntoConfig, DadosAssunto, DadosConfiguracoes } from "@/lib/dado
 import { ICONES_ASSUNTO, ROTULO_ICONE } from "@/lib/dominio/configuracoes";
 import { Quadro, SeloDesativado, SetasOrdem, mover, useGravar } from "./comum";
 
-const VAZIO: DadosAssunto = { nome: "", nomeCurto: "", descricao: "", icone: "ellipsis" };
+const VAZIO: DadosAssunto = {
+  nome: "",
+  nomeCurto: "",
+  descricao: "",
+  exemploAssunto: "",
+  icone: "ellipsis",
+};
 
 /** Aba "Assuntos": os cartões da tela inicial do "Abrir chamado". */
 export function AbaAssuntos({ dados }: { dados: DadosConfiguracoes }) {
@@ -104,6 +110,7 @@ function FormAssunto({
           nome: inicial.nome,
           nomeCurto: inicial.nomeCurto,
           descricao: inicial.descricao,
+          exemploAssunto: inicial.exemploAssunto,
           icone: inicial.icone,
         }
       : VAZIO,
@@ -151,6 +158,14 @@ function FormAssunto({
           rows={2}
           value={form.descricao}
           onChange={(e) => campo("descricao")(e.target.value)}
+        />
+        <Campo
+          rotulo="Exemplo do campo Assunto"
+          maxLength={100}
+          value={form.exemploAssunto}
+          onChange={(e) => campo("exemploAssunto")(e.target.value)}
+          erro={errosCampos.exemploAssunto}
+          ajuda='Aparece embaixo do campo "Assunto" ao abrir o chamado. Ex.: Liberar acesso ao Sienge. Vazio = sem exemplo.'
         />
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1.5 font-semibold">Ícone</legend>

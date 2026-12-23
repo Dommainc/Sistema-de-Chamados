@@ -19,6 +19,7 @@ import {
   mudancaVazia,
   normalizarOpcoes,
   resumoMudanca,
+  limparExemplo,
   textoLimpo,
   validarExpediente,
 } from "@/lib/dominio/configuracoes";
@@ -187,6 +188,7 @@ export function criarAssuntoSim(
     nomeCurto,
     icone: icone(dados.icone),
     descricao: dados.descricao.trim(),
+    exemploAssunto: limparExemplo(dados.exemploAssunto),
     slaHoras: 8,
     ordem: maiorOrdem(config.assuntos) + 10,
     ativo: true,
@@ -229,6 +231,10 @@ export function editarAssuntoSim(
         : atual.nomeCurto,
     icone: dados.icone !== undefined ? icone(dados.icone) : atual.icone,
     descricao: dados.descricao !== undefined ? dados.descricao.trim() : atual.descricao,
+    exemploAssunto:
+      dados.exemploAssunto !== undefined
+        ? limparExemplo(dados.exemploAssunto)
+        : atual.exemploAssunto,
     ativo: dados.ativo ?? atual.ativo,
   };
   if (

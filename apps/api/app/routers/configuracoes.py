@@ -64,6 +64,8 @@ class AssuntoEntrada(BaseModel):
     nome_curto: str = Field(min_length=2, max_length=40)
     descricao: str = Field(default="", max_length=300)
     icone: str = "ellipsis"
+    #: Exemplo abaixo do campo "Assunto" (migration 0039); vazio = sem exemplo.
+    exemplo_assunto: str = Field(default="", max_length=100)
 
 
 class AssuntoEdicao(BaseModel):
@@ -71,6 +73,7 @@ class AssuntoEdicao(BaseModel):
     nome_curto: str | None = Field(default=None, min_length=2, max_length=40)
     descricao: str | None = Field(default=None, max_length=300)
     icone: str | None = None
+    exemplo_assunto: str | None = Field(default=None, max_length=100)
     ativo: bool | None = None
 
 
@@ -239,6 +242,16 @@ async def _nome_de_assunto_livre(t: Transacao, nome: str, exceto: int | None = N
         raise _duplicado("nome", nome)
 
 
+def _exemplo(texto: str) -> str | None:
+    """Exemplo do campo "Assunto": sem espaços sobrando, "Ex.:", aspas e ponto final (a tela mostra
+    'Ex.: "…".'); vazio = None. Espelho de `limparExemplo` do site."""
+    limpo = texto_limpo(texto)
+    if limpo.lower().startswith("ex.:"):
+        limpo = limpo[4:].strip()
+    limpo = limpo.lstrip("\"“”' ").rstrip("\"“”'. ")
+    return limpo or None
+
+
 @router.post("/assuntos", summary="Criar um assunto (já com a pergunta de descrição)")
 async def criar_assunto(dados: AssuntoEntrada, usuario: UsuarioAtual, banco: BancoDep) -> OkSaida:
     nome, curto = texto_limpo(dados.nome), texto_limpo(dados.nome_curto)
@@ -248,15 +261,17 @@ async def criar_assunto(dados: AssuntoEntrada, usuario: UsuarioAtual, banco: Ban
         await t.como_api()
         novo_id = await t.conn.fetchval(
             """
-            insert into public.categorias (area_id, nome, nome_curto, icone, descricao, sla_horas, ordem)
+            insert into public.categorias
+              (area_id, nome, nome_curto, icone, descricao, sla_horas, ordem, exemplo_assunto)
             select (select id from public.areas order by id limit 1), $1, $2, $3, $4, 8,
-                   coalesce((select max(ordem) from public.categorias), 0) + 10
+                   coalesce((select max(ordem) from public.categorias), 0) + 10, $5
             returning id
             """,
             nome,
             curto,
             _icone(dados.icone),
             dados.descricao.strip() or None,
+            _exemplo(dados.exemplo_assunto),
         )
         chave, label, ajuda = _DESCRICAO_PADRAO
         await t.conn.execute(
@@ -278,7 +293,8 @@ async def editar_assunto(
     async with banco.transacao(usuario) as t:
         await _exigir_ti(t)
         atual = await t.conn.fetchrow(
-            "select id, nome, nome_curto, icone, descricao, ativo from public.categorias where id = $1",
+            "select id, nome, nome_curto, icone, descricao, exemplo_assunto, ativo"
+            " from public.categorias where id = $1",
             assunto_id,
         )
         if atual is None:
@@ -296,6 +312,11 @@ async def editar_assunto(
                 if dados.descricao is not None
                 else atual["descricao"]
             ),
+            "exemplo_assunto": (
+                _exemplo(dados.exemplo_assunto)
+                if dados.exemplo_assunto is not None
+                else atual["exemplo_assunto"]
+            ),
             "ativo": dados.ativo if dados.ativo is not None else atual["ativo"],
         }
         if novo["nome"] != atual["nome"]:
@@ -305,13 +326,14 @@ async def editar_assunto(
         await t.como_api()
         await t.conn.execute(
             "update public.categorias set nome = $2, nome_curto = $3, icone = $4, descricao = $5,"
-            " ativo = $6 where id = $1",
+            " ativo = $6, exemplo_assunto = $7 where id = $1",
             assunto_id,
             novo["nome"],
             novo["nome_curto"],
             novo["icone"],
             novo["descricao"],
             novo["ativo"],
+            novo["exemplo_assunto"],
         )
         if novo["ativo"] != atual["ativo"]:
             resumo = (
