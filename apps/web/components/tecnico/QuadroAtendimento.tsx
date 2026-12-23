@@ -208,7 +208,8 @@ export function QuadroAtendimento({
       {/* Linha de baixo: Quadro | Lista e os filtros (relatório do Renato: a troca de visão fica aqui,
           perto do conteúdo). No celular, os filtros ficam atrás do botão "Filtros". */}
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Computador: tudo junto à esquerda (sem o vão no meio que separava Quadro | Lista dos filtros). */}
+        <div className="flex flex-wrap items-center justify-between gap-3 lg:justify-start">
           <AbasVisao visao={visao} />
           <div className="hidden lg:block">
             <FiltrosQuadro
